@@ -1,0 +1,559 @@
+{% extends "base.html" %}
+
+{% block title %}مرتجعات المبيعات - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}undo{% endblock %}
+
+{% block page_title %}مرتجعات المبيعات{% endblock %}
+
+{% block breadcrumb %}المبيعات / مرتجعات المبيعات{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <h2 class="text-xl font-bold text-gray-800">
+            <i class="fas fa-undo-alt text-blue-500 ml-2"></i> 
+            مرتجعات المبيعات
+        </h2>
+        <button onclick="openReturnModal()" class="btn-gradient px-4 py-2 rounded-lg text-white flex items-center gap-2">
+            <i class="fas fa-plus-circle"></i> مرتجع جديد
+        </button>
+    </div>
+
+    <!-- إحصائيات سريعة -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">إجمالي المرتجعات</p>
+            <p id="totalReturns" class="text-xl font-bold text-gray-800">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">قيمة المرتجعات</p>
+            <p id="totalAmount" class="text-xl font-bold text-red-600">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">معتمدة</p>
+            <p id="approvedCount" class="text-xl font-bold text-green-600">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">قيد المراجعة</p>
+            <p id="pendingCount" class="text-xl font-bold text-amber-600">0</p>
+        </div>
+    </div>
+
+    <!-- جدول المرتجعات -->
+    <div class="overflow-x-auto">
+        <table class="data-table w-full">
+            <thead>
+                <tr>
+                    <th>رقم المرتجع</th>
+                    <th>التاريخ</th>
+                    <th>العميل</th>
+                    <th>رقم الفاتورة</th>
+                    <th>المبلغ</th>
+                    <th>سبب الإرجاع</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="returnsTable">
+                <tr><td colspan="8" class="text-center py-12 text-gray-400">
+                    <i class="fas fa-spinner fa-pulse text-2xl"></i>
+                    <p class="mt-2">جاري التحميل...</p>
+                </td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- مودال إضافة مرتجع -->
+<div id="returnModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
+            <h3 class="text-xl font-bold">
+                <i class="fas fa-undo-alt text-blue-500 ml-2"></i> 
+                إضافة مرتجع مبيعات
+            </h3>
+            <button onclick="closeReturnModal()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <form id="returnForm" class="p-6 space-y-5">
+            <input type="hidden" id="returnId">
+            
+            <!-- الخطوة 1: البحث عن الفاتورة -->
+            <div class="bg-blue-50 rounded-xl p-4">
+                <h4 class="font-semibold text-blue-800 mb-3">
+                    <i class="fas fa-search ml-1"></i> الخطوة 1: البحث عن فاتورة البيع
+                </h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div class="md:col-span-2">
+                        <input type="text" id="searchInvoice" placeholder="أدخل رقم الفاتورة أو اسم العميل..." 
+                               class="form-input bg-white" autocomplete="off">
+                        <div id="invoiceSearchResults" class="hidden mt-2 border rounded-xl bg-white max-h-48 overflow-y-auto"></div>
+                    </div>
+                    <div>
+                        <select id="selectedInvoice" class="form-input bg-gray-100" disabled>
+                            <option value="">اختر فاتورة</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- معلومات الفاتورة المختارة -->
+            <div id="invoiceDetails" class="hidden bg-gray-50 rounded-xl p-4">
+                <h4 class="font-semibold text-gray-700 mb-3">
+                    <i class="fas fa-file-invoice-dollar ml-1 text-green-600"></i> معلومات الفاتورة
+                </h4>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                    <div><span class="text-gray-500">رقم الفاتورة:</span> <span id="invNumber" class="font-semibold">-</span></div>
+                    <div><span class="text-gray-500">التاريخ:</span> <span id="invDate">-</span></div>
+                    <div><span class="text-gray-500">العميل:</span> <span id="invCustomer">-</span></div>
+                    <div><span class="text-gray-500">إجمالي الفاتورة:</span> <span id="invTotal" class="font-semibold text-emerald-600">-</span></div>
+                </div>
+            </div>
+            
+            <!-- الخطوة 2: اختيار المنتجات المرتجعة -->
+            <div id="productsSection" class="hidden">
+                <h4 class="font-semibold text-gray-700 mb-3">
+                    <i class="fas fa-boxes ml-1 text-orange-500"></i> الخطوة 2: اختيار المنتجات المرتجعة
+                </h4>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="p-2 text-right">المنتج</th>
+                                <th class="p-2 text-right">الكمية المشتراة</th>
+                                <th class="p-2 text-right">كمية الإرجاع</th>
+                                <th class="p-2 text-right">سعر الوحدة</th>
+                                <th class="p-2 text-right">الإجمالي</th>
+                            </tr>
+                        </thead>
+                        <tbody id="returnProductsTable"></tbody>
+                    </table>
+                </div>
+                
+                <!-- ملخص المرتجع -->
+                <div class="mt-4 flex justify-end">
+                    <div class="w-64 space-y-1">
+                        <div class="flex justify-between">
+                            <span>إجمالي المرتجع:</span>
+                            <span id="returnTotal" class="font-semibold text-red-600">0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- سبب الإرجاع -->
+            <div>
+                <label class="form-label">سبب الإرجاع</label>
+                <textarea id="returnReason" rows="2" class="form-input" placeholder="سبب إرجاع المنتجات..."></textarea>
+            </div>
+            
+            <!-- أزرار -->
+            <div class="flex justify-end gap-3 pt-4 border-t">
+                <button type="button" onclick="closeReturnModal()" class="px-5 py-2 border rounded-xl text-gray-600 hover:bg-gray-50">
+                    إلغاء
+                </button>
+                <button type="submit" class="btn-gradient px-6 py-2 rounded-xl">
+                    <i class="fas fa-save ml-2"></i> إنشاء المرتجع
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- مودال عرض تفاصيل المرتجع -->
+<div id="viewReturnModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
+            <h3 class="text-xl font-bold">
+                <i class="fas fa-file-alt text-blue-500 ml-2"></i> 
+                تفاصيل المرتجع
+            </h3>
+            <button onclick="closeViewModal()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        <div id="viewReturnContent" class="p-6">
+            <!-- المحتوى يتم تعبئته بواسطة JavaScript -->
+        </div>
+    </div>
+</div>
+
+<script>
+let returns = [];
+let invoices = [];
+let selectedInvoiceData = null;
+let returnItems = [];
+let searchTimeout;
+
+// تحميل قائمة المرتجعات
+async function loadReturns() {
+    try {
+        const res = await axios.get('/sales/api/returns');
+        returns = res.data;
+        renderReturnsTable();
+        updateStats();
+    } catch(e) {
+        console.error(e);
+        document.getElementById('returnsTable').innerHTML = `
+            <tr><td colspan="8" class="text-center py-8 text-red-500">
+                <i class="fas fa-exclamation-circle"></i> خطأ في تحميل البيانات
+            </td></tr>
+        `;
+    }
+}
+
+// عرض جدول المرتجعات
+function renderReturnsTable() {
+    const tbody = document.getElementById('returnsTable');
+    
+    if(returns.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="8" class="text-center py-12 text-gray-400">
+                <i class="fas fa-inbox text-4xl"></i>
+                <p class="mt-2">لا توجد مرتجعات</p>
+            </td></tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = returns.map(r => `
+        <tr class="hover:bg-gray-50 transition">
+            <td class="font-semibold">${r.return_number}</td>
+            <td>${formatDate(r.return_date)}</td>
+            <td>${r.customer_name || '<span class="text-gray-400">نقدي</span>'}</td>
+            <td>${r.sales_invoice_number || '-'}</td>
+            <td class="text-red-600 font-semibold">${formatCurrency(r.total_amount)}</td>
+            <td class="max-w-xs truncate">${r.reason || '-'}</td>
+            <td>${getReturnStatusBadge(r.status)}</td>
+            <td>
+                <div class="flex gap-2">
+                    <button onclick="viewReturn(${r.id})" class="text-blue-500 hover:text-blue-700" title="عرض">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    ${r.status === 'pending' ? `
+                        <button onclick="approveReturn(${r.id})" class="text-green-500 hover:text-green-700" title="اعتماد">
+                            <i class="fas fa-check-circle"></i>
+                        </button>
+                    ` : ''}
+                </div>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function getReturnStatusBadge(status) {
+    const statusMap = {
+        'pending': '<span class="status-badge status-pending"><i class="fas fa-clock"></i> قيد المراجعة</span>',
+        'approved': '<span class="status-badge status-paid"><i class="fas fa-check-circle"></i> معتمد</span>',
+        'completed': '<span class="status-badge" style="background:#dbeafe;color:#1e40af"><i class="fas fa-check-double"></i> مكتمل</span>',
+        'cancelled': '<span class="status-badge status-cancelled"><i class="fas fa-ban"></i> ملغي</span>'
+    };
+    return statusMap[status] || '<span class="status-badge status-pending">قيد المراجعة</span>';
+}
+
+function updateStats() {
+    const total = returns.length;
+    const totalAmount = returns.reduce((sum, r) => sum + (r.total_amount || 0), 0);
+    const approved = returns.filter(r => r.status === 'approved').length;
+    const pending = returns.filter(r => r.status === 'pending').length;
+    
+    document.getElementById('totalReturns').textContent = total;
+    document.getElementById('totalAmount').textContent = formatCurrency(totalAmount);
+    document.getElementById('approvedCount').textContent = approved;
+    document.getElementById('pendingCount').textContent = pending;
+}
+
+// البحث عن الفواتير
+document.getElementById('searchInvoice').addEventListener('input', (e) => {
+    clearTimeout(searchTimeout);
+    const query = e.target.value;
+    if(query.length < 2) {
+        document.getElementById('invoiceSearchResults').classList.add('hidden');
+        return;
+    }
+    searchTimeout = setTimeout(() => searchInvoices(query), 500);
+});
+
+async function searchInvoices(query) {
+    try {
+        const res = await axios.get(`/sales/api/invoices?search=${encodeURIComponent(query)}&status=confirmed,paid`);
+        invoices = res.data;
+        const resultsContainer = document.getElementById('invoiceSearchResults');
+        
+        if(invoices.length === 0) {
+            resultsContainer.innerHTML = '<div class="p-3 text-center text-gray-500">لا توجد فواتير</div>';
+        } else {
+            resultsContainer.innerHTML = invoices.map(inv => `
+                <div class="p-3 border-b hover:bg-gray-50 cursor-pointer" onclick="selectInvoice(${inv.id})">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <span class="font-semibold">${inv.invoice_number}</span>
+                            <span class="text-xs text-gray-500 mr-2">${formatDate(inv.invoice_date)}</span>
+                        </div>
+                        <div class="text-left">
+                            <div class="text-sm">${inv.customer_name || 'نقدي'}</div>
+                            <div class="text-emerald-600 font-semibold">${formatCurrency(inv.net_amount)}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        resultsContainer.classList.remove('hidden');
+    } catch(e) { console.error(e); }
+}
+
+async function selectInvoice(invoiceId) {
+    try {
+        const res = await axios.get(`/sales/api/invoices/${invoiceId}`);
+        selectedInvoiceData = res.data;
+        
+        // تحديث واجهة الفاتورة المختارة
+        document.getElementById('selectedInvoice').innerHTML = `<option selected>${selectedInvoiceData.invoice_number}</option>`;
+        document.getElementById('invoiceDetails').classList.remove('hidden');
+        document.getElementById('invNumber').textContent = selectedInvoiceData.invoice_number;
+        document.getElementById('invDate').textContent = formatDate(selectedInvoiceData.invoice_date);
+        document.getElementById('invCustomer').textContent = selectedInvoiceData.customer_name || 'نقدي';
+        document.getElementById('invTotal').textContent = formatCurrency(selectedInvoiceData.net_amount);
+        
+        // عرض منتجات الفاتورة للإرجاع
+        renderReturnProductsTable();
+        document.getElementById('productsSection').classList.remove('hidden');
+        
+        // إخفاء نتائج البحث
+        document.getElementById('invoiceSearchResults').classList.add('hidden');
+        document.getElementById('searchInvoice').value = selectedInvoiceData.invoice_number;
+        
+    } catch(e) { console.error(e); }
+}
+
+function renderReturnProductsTable() {
+    const tbody = document.getElementById('returnProductsTable');
+    if(!selectedInvoiceData || !selectedInvoiceData.details) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4">لا توجد منتجات</td></tr>';
+        return;
+    }
+    
+    returnItems = selectedInvoiceData.details.map(d => ({
+        product_id: d.product_id,
+        product_name: d.product_name,
+        quantity_purchased: d.quantity,
+        quantity_return: 0,
+        unit_price: d.unit_price,
+        total: 0
+    }));
+    
+    tbody.innerHTML = returnItems.map((item, idx) => `
+        <tr class="border-b">
+            <td class="p-2">
+                <div>
+                    <p class="font-semibold">${item.product_name}</p>
+                    <p class="text-xs text-gray-500">ID: ${item.product_id}</p>
+                </div>
+            </td>
+            <td class="p-2 text-center">${item.quantity_purchased}</td>
+            <td class="p-2">
+                <input type="number" class="return-qty w-20 p-1 border rounded text-center" 
+                       data-idx="${idx}" value="0" min="0" max="${item.quantity_purchased}" 
+                       onchange="updateReturnQty(${idx}, this)">
+            </td>
+            <td class="p-2">${formatCurrency(item.unit_price)}</td>
+            <td class="p-2"><span class="item-total">0.00</span></td>
+        </tr>
+    `).join('');
+}
+
+function updateReturnQty(idx, input) {
+    const qty = parseInt(input.value) || 0;
+    if(qty > returnItems[idx].quantity_purchased) {
+        input.value = returnItems[idx].quantity_purchased;
+        returnItems[idx].quantity_return = returnItems[idx].quantity_purchased;
+    } else {
+        returnItems[idx].quantity_return = qty;
+    }
+    
+    returnItems[idx].total = returnItems[idx].quantity_return * returnItems[idx].unit_price;
+    
+    // تحديث عرض الإجمالي
+    const row = input.closest('tr');
+    row.querySelector('.item-total').textContent = formatCurrency(returnItems[idx].total);
+    
+    // تحديث إجمالي المرتجع
+    const totalReturn = returnItems.reduce((sum, item) => sum + item.total, 0);
+    document.getElementById('returnTotal').textContent = formatCurrency(totalReturn);
+}
+
+// فتح مودال الإضافة
+function openReturnModal() {
+    // إعادة تعيين النموذج
+    document.getElementById('returnForm').reset();
+    document.getElementById('returnId').value = '';
+    document.getElementById('searchInvoice').value = '';
+    document.getElementById('selectedInvoice').innerHTML = '<option value="">اختر فاتورة</option>';
+    document.getElementById('invoiceDetails').classList.add('hidden');
+    document.getElementById('productsSection').classList.add('hidden');
+    document.getElementById('invoiceSearchResults').classList.add('hidden');
+    document.getElementById('returnTotal').textContent = '0.00';
+    document.getElementById('returnReason').value = '';
+    selectedInvoiceData = null;
+    returnItems = [];
+    
+    document.getElementById('returnModal').classList.remove('hidden');
+    document.getElementById('returnModal').style.display = 'flex';
+}
+
+function closeReturnModal() {
+    document.getElementById('returnModal').classList.add('hidden');
+    document.getElementById('returnModal').style.display = 'none';
+}
+
+// إنشاء المرتجع
+document.getElementById('returnForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    if(!selectedInvoiceData) {
+        showError('يرجى اختيار فاتورة أولاً');
+        return;
+    }
+    
+    const itemsToReturn = returnItems.filter(item => item.quantity_return > 0);
+    if(itemsToReturn.length === 0) {
+        showError('يرجى اختيار منتج واحد على الأقل للإرجاع');
+        return;
+    }
+    
+    const totalAmount = itemsToReturn.reduce((sum, item) => sum + item.total, 0);
+    const data = {
+        sales_invoice_id: selectedInvoiceData.id,
+        customer_id: selectedInvoiceData.customer_id,
+        return_date: new Date().toISOString().split('T')[0],
+        total_amount: totalAmount,
+        reason: document.getElementById('returnReason').value,
+        items: itemsToReturn.map(item => ({
+            product_id: item.product_id,
+            quantity: item.quantity_return,
+            unit_price: item.unit_price
+        }))
+    };
+    
+    showLoader();
+    try {
+        await axios.post('/sales/api/returns', data);
+        showSuccess('تم إنشاء مرتجع المبيعات بنجاح');
+        closeReturnModal();
+        await loadReturns();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+});
+
+// اعتماد المرتجع
+async function approveReturn(id) {
+    const confirmed = await confirmAction('اعتماد هذا المرتجع؟ سيتم تحديث المخزون تلقائياً.', 'اعتماد المرتجع');
+    if(!confirmed) return;
+    
+    showLoader();
+    try {
+        await axios.post(`/sales/api/returns/${id}/approve`);
+        showSuccess('تم اعتماد المرتجع وتحديث المخزون');
+        await loadReturns();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+}
+
+// عرض تفاصيل المرتجع
+async function viewReturn(id) {
+    const ret = returns.find(r => r.id === id);
+    if(!ret) return;
+    
+    const content = document.getElementById('viewReturnContent');
+    content.innerHTML = `
+        <div class="space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-gray-50 rounded-xl p-3">
+                    <p class="text-gray-500 text-xs">رقم المرتجع</p>
+                    <p class="font-semibold text-lg">${ret.return_number}</p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-3">
+                    <p class="text-gray-500 text-xs">التاريخ</p>
+                    <p class="font-semibold">${formatDate(ret.return_date)}</p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-3">
+                    <p class="text-gray-500 text-xs">الفاتورة الأصلية</p>
+                    <p class="font-semibold">${ret.sales_invoice_number || '-'}</p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-3">
+                    <p class="text-gray-500 text-xs">العميل</p>
+                    <p class="font-semibold">${ret.customer_name || 'نقدي'}</p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-3">
+                    <p class="text-gray-500 text-xs">المبلغ</p>
+                    <p class="font-semibold text-red-600 text-lg">${formatCurrency(ret.total_amount)}</p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-3">
+                    <p class="text-gray-500 text-xs">الحالة</p>
+                    <p>${getReturnStatusBadge(ret.status)}</p>
+                </div>
+            </div>
+            <div class="bg-gray-50 rounded-xl p-3">
+                <p class="text-gray-500 text-xs">سبب الإرجاع</p>
+                <p class="mt-1">${ret.reason || 'لا يوجد سبب'}</p>
+            </div>
+            ${ret.details && ret.details.length ? `
+                <div>
+                    <p class="font-semibold mb-2">المنتجات المرتجعة</p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-100">
+                                <tr>
+                                    <th class="p-2 text-right">المنتج</th>
+                                    <th class="p-2 text-right">الكمية</th>
+                                    <th class="p-2 text-right">سعر الوحدة</th>
+                                    <th class="p-2 text-right">الإجمالي</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${ret.details.map(d => `
+                                    <tr class="border-b">
+                                        <td class="p-2">${d.product_name}</td>
+                                        <td class="p-2">${d.quantity}</td>
+                                        <td class="p-2">${formatCurrency(d.unit_price)}</td>
+                                        <td class="p-2 text-red-600">${formatCurrency(d.total)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            ` : ''}
+        </div>
+    `;
+    
+    document.getElementById('viewReturnModal').classList.remove('hidden');
+    document.getElementById('viewReturnModal').style.display = 'flex';
+}
+
+function closeViewModal() {
+    document.getElementById('viewReturnModal').classList.add('hidden');
+    document.getElementById('viewReturnModal').style.display = 'none';
+}
+
+// إغلاق نتائج البحث عند النقر خارجها
+document.addEventListener('click', (e) => {
+    const searchInput = document.getElementById('searchInvoice');
+    const resultsDiv = document.getElementById('invoiceSearchResults');
+    if(searchInput && resultsDiv && !searchInput.contains(e.target) && !resultsDiv.contains(e.target)) {
+        resultsDiv.classList.add('hidden');
+    }
+});
+
+// التهيئة
+loadReturns();
+</script>
+{% endblock %}

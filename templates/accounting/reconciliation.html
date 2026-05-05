@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}قيد تسوية - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}balance-scale{% endblock %}
+
+{% block page_title %}قيد تسوية{% endblock %}
+
+{% block breadcrumb %}الحسابات والمالية / قيد تسوية{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-balance-scale text-indigo-500 ml-2"></i> تسوية الحسابات البنكية</h2>
+        <button onclick="openReconciliationModal()" class="btn-gradient px-4 py-2 rounded-lg text-white"><i class="fas fa-plus-circle"></i> تسوية جديدة</button>
+    </div>
+
+    <!-- إحصائيات -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">إجمالي التسويات</p><p id="totalReconciliations" class="text-2xl font-bold text-gray-800">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">مكتملة</p><p id="completedReconciliations" class="text-2xl font-bold text-green-600">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">قيد التنفيذ</p><p id="pendingReconciliations" class="text-2xl font-bold text-amber-600">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">إجمالي الفروقات</p><p id="totalDifference" class="text-2xl font-bold text-red-600">0</p></div>
+    </div>
+
+    <!-- جدول التسويات -->
+    <div class="overflow-x-auto"><table class="data-table w-full"><thead><tr><th>رقم التسوية</th><th>التاريخ</th><th>الحساب البنكي</th><th>رصيد البنك</th><th>رصيد النظام</th><th>الفرق</th><th>الحالة</th><th></th></tr></thead><tbody id="reconciliationsTable"></tbody></table></div>
+</div>
+
+<!-- مودال تسوية -->
+<div id="reconciliationModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4"><div class="bg-white rounded-2xl w-full max-w-md"><div class="border-b p-5 flex justify-between"><h3><i class="fas fa-balance-scale text-indigo-500 ml-2"></i> تسوية حساب بنكي</h3><button onclick="closeReconciliationModal()"><i class="fas fa-times"></i></button></div>
+<form id="reconciliationForm" class="p-6 space-y-4"><div><label>الحساب البنكي *</label><select id="bankAccountId" class="form-input" required></select></div><div><label>تاريخ التسوية *</label><input type="date" id="recDate" class="form-input" required></div><div><label>رصيد كشف البنك *</label><input type="number" id="bankBalance" class="form-input" required step="0.01"></div><div><label>المرجع</label><input type="text" id="bankReference" class="form-input" placeholder="رقم كشف البنك"></div><div><label>ملاحظات</label><textarea id="recNotes" rows="2" class="form-input"></textarea></div>
+<div class="flex justify-end gap-3 pt-4"><button type="button" onclick="closeReconciliationModal()">إلغاء</button><button type="submit" class="btn-gradient">بدء التسوية</button></div></form></div></div>
+
+<script>
+let reconciliations = [], bankAccounts = [];
+
+async function loadReconciliations() { try { const res = await axios.get('/accounting/api/reconciliations'); reconciliations = res.data; renderTable(); updateStats(); } catch(e) {} }
+async function loadBankAccounts() { try { const res = await axios.get('/bank/api/accounts'); bankAccounts = res.data.filter(a => a.is_active); const select = document.getElementById('bankAccountId'); select.innerHTML = bankAccounts.map(a => `<option value="${a.id}">${a.account_name} - ${a.bank_name} (${formatCurrency(a.current_balance)})</option>`).join(''); } catch(e) {} }
+
+function renderTable() {
+    const tbody = document.getElementById('reconciliationsTable');
+    if(reconciliations.length === 0) { tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8">لا توجد تسويات</td></tr>'; return; }
+    tbody.innerHTML = reconciliations.map(r => `
+        <tr><td>${r.reconciliation_number}</td><td>${formatDate(r.reconciliation_date)}</td><td>${r.bank_account_name || '-'}</td><td>${formatCurrency(r.bank_statement_balance)}</td><td>${formatCurrency(r.system_balance)}</td>
+        <td class="font-semibold ${r.difference != 0 ? 'text-red-600' : 'text-green-600'}">${formatCurrency(r.difference)}</td>
+        <td>${r.is_reconciled ? '<span class="status-badge status-paid">مكتمل</span>' : '<span class="status-badge status-pending">قيد التنفيذ</span>'}</td>
+        <td>${!r.is_reconciled ? `<button onclick="completeReconciliation(${r.id})" class="text-green-500"><i class="fas fa-check-circle"></i> إكمال</button>` : `<button onclick="viewReconciliation(${r.id})" class="text-blue-500"><i class="fas fa-eye"></i> عرض</button>`}</td></tr>
+    `).join('');
+}
+
+function updateStats() {
+    document.getElementById('totalReconciliations').textContent = reconciliations.length;
+    document.getElementById('completedReconciliations').textContent = reconciliations.filter(r => r.is_reconciled).length;
+    document.getElementById('pendingReconciliations').textContent = reconciliations.filter(r => !r.is_reconciled).length;
+    document.getElementById('totalDifference').textContent = formatCurrency(reconciliations.reduce((s, r) => s + Math.abs(r.difference || 0), 0));
+}
+
+function openReconciliationModal() { document.getElementById('reconciliationForm').reset(); document.getElementById('recDate').value = new Date().toISOString().split('T')[0]; document.getElementById('reconciliationModal').style.display = 'flex'; document.getElementById('reconciliationModal').classList.remove('hidden'); }
+function closeReconciliationModal() { document.getElementById('reconciliationModal').style.display = 'none'; document.getElementById('reconciliationModal').classList.add('hidden'); }
+
+document.getElementById('reconciliationForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = { account_id: null, bank_account_id: parseInt(document.getElementById('bankAccountId').value), reconciliation_date: document.getElementById('recDate').value, bank_statement_balance: parseFloat(document.getElementById('bankBalance').value), bank_reference: document.getElementById('bankReference').value, notes: document.getElementById('recNotes').value };
+    if(!data.bank_account_id || !data.bank_statement_balance) { showError('يرجى ملء الحقول المطلوبة'); return; }
+    showLoader();
+    try { await axios.post('/accounting/api/reconciliations', data); showSuccess('تم إنشاء التسوية'); closeReconciliationModal(); await loadReconciliations(); } catch(e) { showError('حدث خطأ'); }
+    hideLoader();
+});
+
+async function completeReconciliation(id) { if(!await confirmAction('إكمال هذه التسوية؟ سيتم إنشاء قيد محاسبي للفروقات.')) return; showLoader(); try { await axios.post(`/accounting/api/reconciliations/${id}/complete`); showSuccess('تم إكمال التسوية'); await loadReconciliations(); } catch(e) { showError('خطأ'); } hideLoader(); }
+
+loadReconciliations(); loadBankAccounts();
+</script>
+{% endblock %}

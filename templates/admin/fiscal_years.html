@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}السنوات المالية - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}calendar-alt{% endblock %}
+
+{% block page_title %}السنوات المالية{% endblock %}
+
+{% block breadcrumb %}الإدارة / السنوات المالية{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <h2 class="text-xl font-bold text-gray-800">
+            <i class="fas fa-calendar-alt text-yellow-500 ml-2"></i> 
+            إدارة السنوات المالية
+        </h2>
+        <button onclick="openFiscalYearModal()" class="btn-gradient px-4 py-2 rounded-lg text-white flex items-center gap-2">
+            <i class="fas fa-plus-circle"></i> سنة مالية جديدة
+        </button>
+    </div>
+
+    <!-- إحصائيات -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">إجمالي السنوات</p>
+            <p id="totalYears" class="text-2xl font-bold text-gray-800">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">سنوات مفتوحة</p>
+            <p id="openYears" class="text-2xl font-bold text-green-600">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">السنة الحالية</p>
+            <p id="currentYearName" class="text-2xl font-bold text-blue-600">-</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">سنوات مغلقة</p>
+            <p id="closedYears" class="text-2xl font-bold text-red-600">0</p>
+        </div>
+    </div>
+
+    <!-- جدول السنوات المالية -->
+    <div class="overflow-x-auto">
+        <table class="data-table w-full">
+            <thead>
+                <tr>
+                    <th>اسم السنة</th>
+                    <th>تاريخ البداية</th>
+                    <th>تاريخ النهاية</th>
+                    <th>المدة</th>
+                    <th>الحالة</th>
+                    <th>الحالية</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="fiscalYearsTable">
+                <tr><td colspan="7" class="text-center py-12 text-gray-400">
+                    <i class="fas fa-spinner fa-pulse text-2xl"></i>
+                    <p class="mt-2">جاري التحميل...</p>
+                </td
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- مودال إضافة/تعديل سنة مالية -->
+<div id="fiscalYearModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md">
+        <div class="border-b p-5 flex justify-between items-center">
+            <h3 class="text-xl font-bold" id="modalTitle">
+                <i class="fas fa-plus-circle text-yellow-500 ml-2"></i> إضافة سنة مالية
+            </h3>
+            <button onclick="closeFiscalYearModal()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <form id="fiscalYearForm" class="p-6 space-y-4">
+            <input type="hidden" id="fiscalYearId">
+            
+            <div>
+                <label class="form-label">اسم السنة *</label>
+                <input type="text" id="yearName" class="form-input" required placeholder="مثال: 2024">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="form-label">تاريخ البداية *</label>
+                    <input type="date" id="startDate" class="form-input" required>
+                </div>
+                <div>
+                    <label class="form-label">تاريخ النهاية *</label>
+                    <input type="date" id="endDate" class="form-input" required>
+                </div>
+            </div>
+            <div>
+                <label class="form-label">الحالة</label>
+                <select id="yearStatus" class="form-input">
+                    <option value="pending">قيد الانتظار</option>
+                    <option value="open">مفتوحة</option>
+                    <option value="closed">مغلقة</option>
+                </select>
+            </div>
+            <div>
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" id="isCurrent" class="w-4 h-4 text-emerald-500 rounded">
+                    <span>السنة المالية الحالية</span>
+                </label>
+            </div>
+            
+            <div class="flex justify-end gap-3 pt-4 border-t">
+                <button type="button" onclick="closeFiscalYearModal()" class="px-5 py-2 border rounded-xl text-gray-600 hover:bg-gray-50">
+                    إلغاء
+                </button>
+                <button type="submit" class="btn-gradient px-6 py-2 rounded-xl">
+                    <i class="fas fa-save ml-2"></i> حفظ
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let fiscalYears = [];
+
+function getAuthHeaders() {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/login';
+        return null;
+    }
+    return { 'Authorization': `Bearer ${token}` };
+}
+
+async function loadFiscalYears() {
+    const headers = getAuthHeaders();
+    if (!headers) return;
+    
+    try {
+        const res = await axios.get('/admin/api/fiscal-years', { headers });
+        fiscalYears = res.data;
+        renderTable();
+        updateStats();
+    } catch(e) {
+        console.error(e);
+        if(e.response && e.response.status === 401) {
+            localStorage.removeItem('access_token');
+            window.location.href = '/login';
+        } else {
+            document.getElementById('fiscalYearsTable').innerHTML = `
+                <tr><td colspan="7" class="text-center py-8 text-red-500">
+                    <i class="fas fa-exclamation-circle"></i> خطأ في تحميل البيانات
+                 </td
+            `;
+        }
+    }
+}
+
+function renderTable() {
+    const tbody = document.getElementById('fiscalYearsTable');
+    
+    if(fiscalYears.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-12 text-gray-400">لا توجد سنوات مالية</td>';
+        return;
+    }
+    
+    tbody.innerHTML = fiscalYears.map(y => {
+        const start = new Date(y.start_date);
+        const end = new Date(y.end_date);
+        const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+        
+        return `
+            <tr class="hover:bg-gray-50 transition">
+                <td class="font-semibold">${y.name}</td>
+                <td class="text-sm">${formatDate(y.start_date)}</td>
+                <td class="text-sm">${formatDate(y.end_date)}</td>
+                <td class="text-sm">${days} يوم</td>
+                <td>${getStatusBadge(y.status)}</td>
+                <td>${y.is_current ? '<i class="fas fa-check-circle text-emerald-500" title="السنة الحالية"></i>' : '-'}</td>
+                <td>
+                    <div class="flex gap-2">
+                        <button onclick="editFiscalYear(${y.id})" class="text-blue-500 hover:text-blue-700" title="تعديل">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        ${y.status !== 'closed' ? `
+                            <button onclick="closeFiscalYear(${y.id})" class="text-red-500 hover:text-red-700" title="إغلاق السنة">
+                                <i class="fas fa-lock"></i>
+                            </button>
+                        ` : ''}
+                        <button onclick="deleteFiscalYear(${y.id})" class="text-red-500 hover:text-red-700" title="حذف">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+             </tr>
+        `;
+    }).join('');
+}
+
+function getStatusBadge(status) {
+    const statusMap = {
+        'open': '<span class="status-badge status-paid"><i class="fas fa-unlock-alt"></i> مفتوحة</span>',
+        'closed': '<span class="status-badge status-cancelled"><i class="fas fa-lock"></i> مغلقة</span>',
+        'pending': '<span class="status-badge status-pending"><i class="fas fa-clock"></i> قيد الانتظار</span>'
+    };
+    return statusMap[status] || '<span class="status-badge status-pending">قيد الانتظار</span>';
+}
+
+function updateStats() {
+    document.getElementById('totalYears').textContent = fiscalYears.length;
+    document.getElementById('openYears').textContent = fiscalYears.filter(y => y.status === 'open').length;
+    document.getElementById('closedYears').textContent = fiscalYears.filter(y => y.status === 'closed').length;
+    const currentYear = fiscalYears.find(y => y.is_current);
+    document.getElementById('currentYearName').textContent = currentYear ? currentYear.name : '-';
+}
+
+function openFiscalYearModal() {
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-plus-circle text-yellow-500 ml-2"></i> إضافة سنة مالية';
+    document.getElementById('fiscalYearForm').reset();
+    document.getElementById('fiscalYearId').value = '';
+    document.getElementById('isCurrent').checked = false;
+    document.getElementById('yearStatus').value = 'pending';
+    
+    const currentYear = new Date().getFullYear();
+    document.getElementById('startDate').value = `${currentYear}-01-01`;
+    document.getElementById('endDate').value = `${currentYear}-12-31`;
+    
+    document.getElementById('fiscalYearModal').classList.remove('hidden');
+    document.getElementById('fiscalYearModal').style.display = 'flex';
+}
+
+function closeFiscalYearModal() {
+    document.getElementById('fiscalYearModal').classList.add('hidden');
+    document.getElementById('fiscalYearModal').style.display = 'none';
+}
+
+async function editFiscalYear(id) {
+    const year = fiscalYears.find(y => y.id === id);
+    if(!year) return;
+    
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit text-yellow-500 ml-2"></i> تعديل السنة المالية';
+    document.getElementById('fiscalYearId').value = year.id;
+    document.getElementById('yearName').value = year.name;
+    document.getElementById('startDate').value = year.start_date;
+    document.getElementById('endDate').value = year.end_date;
+    document.getElementById('yearStatus').value = year.status;
+    document.getElementById('isCurrent').checked = year.is_current;
+    
+    openFiscalYearModal();
+}
+
+document.getElementById('fiscalYearForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const headers = getAuthHeaders();
+    if (!headers) return;
+    
+    const id = document.getElementById('fiscalYearId').value;
+    const data = {
+        name: document.getElementById('yearName').value,
+        start_date: document.getElementById('startDate').value,
+        end_date: document.getElementById('endDate').value,
+        status: document.getElementById('yearStatus').value,
+        is_current: document.getElementById('isCurrent').checked
+    };
+    
+    if(!data.name || !data.start_date || !data.end_date) {
+        showError('يرجى ملء جميع الحقول المطلوبة');
+        return;
+    }
+    
+    if(new Date(data.start_date) >= new Date(data.end_date)) {
+        showError('تاريخ البداية يجب أن يكون قبل تاريخ النهاية');
+        return;
+    }
+    
+    showLoader();
+    try {
+        if(id) {
+            await axios.put(`/admin/api/fiscal-years/${id}`, data, { headers });
+            showSuccess('تم تحديث السنة المالية');
+        } else {
+            await axios.post('/admin/api/fiscal-years', data, { headers });
+            showSuccess('تم إضافة السنة المالية');
+        }
+        closeFiscalYearModal();
+        await loadFiscalYears();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+});
+
+async function closeFiscalYear(id) {
+    const headers = getAuthHeaders();
+    if (!headers) return;
+    
+    const confirmed = await confirmAction('إغلاق هذه السنة المالية؟ لا يمكن التراجع عن هذا الإجراء.', 'إغلاق السنة');
+    if(!confirmed) return;
+    
+    showLoader();
+    try {
+        await axios.post(`/admin/api/fiscal-years/${id}/close`, {}, { headers });
+        showSuccess('تم إغلاق السنة المالية');
+        await loadFiscalYears();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+}
+
+async function deleteFiscalYear(id) {
+    const headers = getAuthHeaders();
+    if (!headers) return;
+    
+    const year = fiscalYears.find(y => y.id === id);
+    if(year?.status === 'closed') {
+        showError('لا يمكن حذف سنة مالية مغلقة');
+        return;
+    }
+    
+    const confirmed = await confirmAction('حذف هذه السنة المالية؟', 'حذف السنة');
+    if(!confirmed) return;
+    
+    showLoader();
+    try {
+        await axios.delete(`/admin/api/fiscal-years/${id}`, { headers });
+        showSuccess('تم حذف السنة المالية');
+        await loadFiscalYears();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+}
+
+if (localStorage.getItem('access_token')) {
+    loadFiscalYears();
+} else {
+    window.location.href = '/login';
+}
+</script>
+{% endblock %}

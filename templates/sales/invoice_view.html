@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}عرض الفاتورة - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}file-invoice{% endblock %}
+
+{% block page_title %}عرض الفاتورة{% endblock %}
+
+{% block breadcrumb %}المبيعات / عرض الفاتورة{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100">
+    <div id="invoiceContent"></div>
+</div>
+
+<script>
+const invoiceId = '{{ invoice_id }}';
+
+async function loadInvoice() {
+    const res = await axios.get(`/sales/api/invoices/${invoiceId}`);
+    const inv = res.data;
+    
+    document.getElementById('invoiceContent').innerHTML = `
+        <div class="p-6 border-b bg-gradient-to-r from-emerald-50 to-teal-50">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">فاتورة رقم ${inv.invoice_number}</h2>
+                    <p class="text-gray-500 mt-1">${formatDate(inv.invoice_date)}</p>
+                </div>
+                <div class="flex gap-2">
+                    <a href="/sales/print/${inv.id}" target="_blank" class="bg-gray-600 text-white px-4 py-2 rounded-xl hover:bg-gray-700"><i class="fas fa-print ml-2"></i> طباعة</a>
+                    <button onclick="deleteInvoice()" class="bg-red-500 text-white px-4 py-2 rounded-xl hover:bg-red-600"><i class="fas fa-trash ml-2"></i> حذف</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="p-6">
+            <div class="grid grid-cols-2 gap-6 mb-6">
+                <div><span class="text-gray-500">العميل:</span> <span class="font-semibold">${inv.customer_name || 'نقدي'}</span></div>
+                <div><span class="text-gray-500">الحالة:</span> <span class="status-badge ${inv.status === 'paid' ? 'status-paid' : 'status-pending'}">${inv.status === 'paid' ? 'مدفوعة' : 'مدفوعة جزئياً'}</span></div>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="data-table w-full">
+                    <thead><tr><th>#</th><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
+                    <tbody>
+                        ${inv.details.map((d, i) => `
+                            <tr><td>${i+1}</td><td>${d.product_name}</td><td>${d.quantity}</td><td>${formatCurrency(d.unit_price)}</td><td>${formatCurrency(d.total_price)}</td></tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="mt-6 flex justify-end">
+                <div class="w-80 space-y-2">
+                    <div class="flex justify-between"><span>المجموع:</span><span>${formatCurrency(inv.total_amount)}</span></div>
+                    <div class="flex justify-between"><span>الخصم:</span><span>${formatCurrency(inv.discount)}</span></div>
+                    <div class="flex justify-between"><span>الضريبة:</span><span>${formatCurrency(inv.tax_amount)}</span></div>
+                    <div class="flex justify-between font-bold text-lg pt-2 border-t"><span>الإجمالي:</span><span class="text-emerald-600">${formatCurrency(inv.net_amount)}</span></div>
+                    <div class="flex justify-between"><span>المدفوع:</span><span>${formatCurrency(inv.paid_amount)}</span></div>
+                    <div class="flex justify-between"><span>المتبقي:</span><span class="text-red-500">${formatCurrency(inv.remaining_amount)}</span></div>
+                </div>
+            </div>
+            
+            ${inv.notes ? `<div class="mt-6 p-4 bg-gray-50 rounded-xl"><p class="text-gray-500 text-sm">ملاحظات:</p><p>${inv.notes}</p></div>` : ''}
+        </div>
+    `;
+}
+
+async function deleteInvoice() {
+    if(!await confirmAction('هل أنت متأكد من حذف هذه الفاتورة؟')) return;
+    showLoader();
+    try {
+        await axios.delete(`/sales/api/invoices/${invoiceId}`);
+        showSuccess('تم حذف الفاتورة');
+        setTimeout(() => window.location.href = '/sales/invoices', 1500);
+    } catch(e) { showError('حدث خطأ'); }
+    hideLoader();
+}
+
+loadInvoice();
+</script>
+{% endblock %}

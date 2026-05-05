@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'تعديل فاتورة شراء' if invoice_id else 'فاتورة شراء جديدة' }} - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}shopping-cart{% endblock %}
+
+{% block page_title %}{{ 'تعديل فاتورة شراء' if invoice_id else 'فاتورة شراء جديدة' }}{% endblock %}
+
+{% block breadcrumb %}المشتريات / {{ 'تعديل فاتورة' if invoice_id else 'فاتورة جديدة' }}{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    
+    <form id="invoiceForm" class="space-y-6">
+        <input type="hidden" id="invoiceId" value="{{ invoice_id if invoice_id else '' }}">
+        
+        <!-- معلومات الفاتورة -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="form-label">رقم الفاتورة</label>
+                <input type="text" id="invoice_number" class="form-input bg-gray-100" readonly value="PO-......">
+            </div>
+            <div>
+                <label class="form-label">التاريخ *</label>
+                <input type="date" id="invoice_date" class="form-input" required>
+            </div>
+            <div>
+                <label class="form-label">المورد *</label>
+                <select id="supplier_id" class="form-input" required>
+                    <option value="">اختر المورد</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">تاريخ الاستحقاق</label>
+                <input type="date" id="payment_due_date" class="form-input">
+            </div>
+        </div>
+        
+        <!-- جدول المنتجات -->
+        <div>
+            <div class="flex justify-between items-center mb-3">
+                <label class="form-label mb-0">المنتجات</label>
+                <button type="button" onclick="addProductRow()" class="text-emerald-600 hover:text-emerald-700 text-sm">
+                    <i class="fas fa-plus-circle"></i> إضافة منتج
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="p-2 text-right">المنتج</th>
+                            <th class="p-2 text-right">الكمية</th>
+                            <th class="p-2 text-right">سعر الوحدة</th>
+                            <th class="p-2 text-right">الإجمالي</th>
+                            <th class="p-2 text-right"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTable"></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- ملخص الفاتورة -->
+        <div class="border-t pt-4">
+            <div class="flex justify-end">
+                <div class="w-80 space-y-2">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">المجموع:</span>
+                        <span id="total_amount_display" class="font-semibold">0.00</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">الخصم:</span>
+                        <input type="number" id="discount" class="w-32 p-1 border rounded text-left" value="0" step="0.01" onchange="calculateTotals()">
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">الضريبة (15%):</span>
+                        <span id="tax_amount_display">0.00</span>
+                    </div>
+                    <div class="flex justify-between border-t pt-2 font-bold text-lg">
+                        <span>صافي الإجمالي:</span>
+                        <span id="net_amount_display" class="text-emerald-600">0.00</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">المدفوع:</span>
+                        <input type="number" id="paid_amount" class="w-32 p-1 border rounded text-left" value="0" step="0.01" onchange="calculateTotals()">
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">المتبقي:</span>
+                        <span id="remaining_amount_display">0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- الحالة -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="form-label">الحالة</label>
+                <select id="status" class="form-input">
+                    <option value="draft">مسودة</option>
+                    <option value="confirmed">مؤكدة</option>
+                    <option value="partially_paid">مدفوعة جزئياً</option>
+                    <option value="paid">مدفوعة</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">ملاحظات</label>
+                <textarea id="notes" rows="2" class="form-input" placeholder="ملاحظات إضافية..."></textarea>
+            </div>
+        </div>
+        
+        <!-- أزرار -->
+        <div class="flex justify-end gap-3 pt-4 border-t">
+            <a href="/purchase/invoices" class="px-5 py-2 border rounded-xl text-gray-600 hover:bg-gray-50">إلغاء</a>
+            <button type="submit" class="btn-gradient px-6 py-2 rounded-xl"><i class="fas fa-save ml-2"></i> حفظ الفاتورة</button>
+        </div>
+    </form>
+</div>
+
+<script>
+let products = [];
+let productsList = [];
+let invoiceData = null;
+const invoiceId = document.getElementById('invoiceId').value;
+
+// تعيين تاريخ اليوم
+document.getElementById('invoice_date').value = new Date().toISOString().split('T')[0];
+
+// تحميل قائمة الموردين
+async function loadSuppliers() {
+    try {
+        const res = await axios.get('/purchase/api/suppliers');
+        const select = document.getElementById('supplier_id');
+        select.innerHTML = '<option value="">اختر المورد</option>' + 
+            res.data.map(s => `<option value="${s.id}">${s.name} (${s.supplier_code})</option>`).join('');
+    } catch(e) { console.error(e); }
+}
+
+// تحميل قائمة المنتجات
+async function loadProducts() {
+    try {
+        const res = await axios.get('/products/api/list');
+        productsList = res.data;
+    } catch(e) { console.error(e); }
+}
+
+// تحميل بيانات الفاتورة للتعديل
+async function loadInvoiceData() {
+    if(!invoiceId) return;
+    try {
+        const res = await axios.get(`/purchase/api/invoices/${invoiceId}`);
+        invoiceData = res.data;
+        document.getElementById('invoice_number').value = invoiceData.invoice_number;
+        document.getElementById('invoice_date').value = invoiceData.invoice_date;
+        document.getElementById('supplier_id').value = invoiceData.supplier_id;
+        document.getElementById('payment_due_date').value = invoiceData.payment_due_date || '';
+        document.getElementById('discount').value = invoiceData.discount;
+        document.getElementById('paid_amount').value = invoiceData.paid_amount;
+        document.getElementById('status').value = invoiceData.status;
+        document.getElementById('notes').value = invoiceData.notes || '';
+        products = invoiceData.details || [];
+        renderProductsTable();
+        calculateTotals();
+    } catch(e) { console.error(e); }
+}
+
+// عرض جدول المنتجات
+function renderProductsTable() {
+    const tbody = document.getElementById('productsTable');
+    if(products.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-gray-400">لا توجد منتجات، أضف منتجاً</td></tr>';
+        return;
+    }
+    tbody.innerHTML = products.map((p, idx) => `
+        <tr class="border-b">
+            <td class="p-2">
+                <select class="product-select w-full p-1 border rounded" data-idx="${idx}" onchange="updateProduct(${idx}, this)">
+                    <option value="">اختر منتج</option>
+                    ${productsList.map(pr => `<option value="${pr.id}" ${p.product_id == pr.id ? 'selected' : ''}>${pr.name} (${pr.product_code}) - ${formatCurrency(pr.selling_price)}</option>`).join('')}
+                </select>
+            </td>
+            <td class="p-2"><input type="number" class="quantity-input w-24 p-1 border rounded" data-idx="${idx}" value="${p.quantity || 0}" onchange="updateProduct(${idx})"></td>
+            <td class="p-2"><input type="number" class="price-input w-24 p-1 border rounded" data-idx="${idx}" value="${p.unit_price || 0}" step="0.01" onchange="updateProduct(${idx})"></td>
+            <td class="p-2"><span class="total-price">${formatCurrency((p.quantity || 0) * (p.unit_price || 0))}</span></td>
+            <td class="p-2"><button type="button" onclick="removeProduct(${idx})" class="text-red-500"><i class="fas fa-trash"></i></button></td>
+        </tr>
+    `).join('');
+}
+
+function addProductRow() {
+    products.push({ product_id: '', quantity: 1, unit_price: 0 });
+    renderProductsTable();
+}
+
+function updateProduct(idx) {
+    const select = document.querySelector(`.product-select[data-idx="${idx}"]`);
+    const quantity = document.querySelector(`.quantity-input[data-idx="${idx}"]`);
+    const price = document.querySelector(`.price-input[data-idx="${idx}"]`);
+    
+    if(select) products[idx].product_id = parseInt(select.value);
+    if(quantity) products[idx].quantity = parseInt(quantity.value) || 0;
+    
+    // إذا تم اختيار منتج ولم يتم تعيين السعر
+    if(select && select.value && (!products[idx].unit_price || products[idx].unit_price === 0)) {
+        const selectedProduct = productsList.find(p => p.id == select.value);
+        if(selectedProduct) products[idx].unit_price = selectedProduct.purchase_price;
+        if(price) price.value = selectedProduct.purchase_price;
+    }
+    
+    if(price) products[idx].unit_price = parseFloat(price.value) || 0;
+    
+    renderProductsTable();
+    calculateTotals();
+}
+
+function removeProduct(idx) {
+    products.splice(idx, 1);
+    renderProductsTable();
+    calculateTotals();
+}
+
+function calculateTotals() {
+    const total = products.reduce((sum, p) => sum + (p.quantity || 0) * (p.unit_price || 0), 0);
+    const discount = parseFloat(document.getElementById('discount').value) || 0;
+    const tax = (total - discount) * 0.15;
+    const net = total - discount + tax;
+    const paid = parseFloat(document.getElementById('paid_amount').value) || 0;
+    const remaining = net - paid;
+    
+    document.getElementById('total_amount_display').textContent = formatCurrency(total);
+    document.getElementById('tax_amount_display').textContent = formatCurrency(tax);
+    document.getElementById('net_amount_display').textContent = formatCurrency(net);
+    document.getElementById('remaining_amount_display').textContent = formatCurrency(remaining);
+    
+    return { total, tax, net, remaining };
+}
+
+// حفظ الفاتورة
+document.getElementById('invoiceForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const { total, tax, net } = calculateTotals();
+    const items = products.map(p => ({
+        product_id: p.product_id,
+        quantity: p.quantity,
+        unit_price: p.unit_price
+    })).filter(p => p.product_id);
+    
+    if(items.length === 0) {
+        showError('يرجى إضافة منتج واحد على الأقل');
+        return;
+    }
+    
+    const data = {
+        supplier_id: parseInt(document.getElementById('supplier_id').value),
+        invoice_date: document.getElementById('invoice_date').value,
+        payment_due_date: document.getElementById('payment_due_date').value || null,
+        total_amount: total,
+        discount: parseFloat(document.getElementById('discount').value) || 0,
+        tax_amount: tax,
+        net_amount: net,
+        paid_amount: parseFloat(document.getElementById('paid_amount').value) || 0,
+        status: document.getElementById('status').value,
+        notes: document.getElementById('notes').value,
+        items: items
+    };
+    
+    if(!data.supplier_id) {
+        showError('يرجى اختيار المورد');
+        return;
+    }
+    
+    showLoader();
+    try {
+        if(invoiceId) {
+            await axios.put(`/purchase/api/invoices/${invoiceId}`, data);
+            showSuccess('تم تحديث الفاتورة');
+        } else {
+            await axios.post('/purchase/api/invoices', data);
+            showSuccess('تم إنشاء الفاتورة');
+        }
+        setTimeout(() => window.location.href = '/purchase/invoices', 1500);
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+});
+
+// التهيئة
+loadSuppliers();
+loadProducts();
+loadInvoiceData();
+</script>
+{% endblock %}

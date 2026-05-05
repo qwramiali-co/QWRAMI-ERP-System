@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>فاتورة - القورمي للمحاسبة</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+        body { background: #f0f2f5; padding: 20px; }
+        .invoice-container { max-width: 800px; margin: 0 auto; background: white; border-radius: 20px; box-shadow: 0 20px 35px -10px rgba(0,0,0,0.1); overflow: hidden; }
+        .invoice-header { background: linear-gradient(135deg, #059669, #10b981); padding: 30px; color: white; text-align: center; }
+        .invoice-header h1 { font-size: 28px; margin-bottom: 5px; }
+        .company-info { background: #f9fafb; padding: 20px 30px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; }
+        .invoice-details { padding: 20px 30px; background: #ffffff; }
+        .invoice-details .row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .invoice-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        .invoice-table th { background: #f3f4f6; padding: 12px; text-align: center; font-weight: 600; color: #374151; border-bottom: 2px solid #e5e7eb; }
+        .invoice-table td { padding: 10px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .totals { background: #f9fafb; padding: 20px 30px; border-top: 2px solid #e5e7eb; }
+        .totals .row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .totals .grand-total { font-size: 18px; font-weight: bold; color: #059669; border-top: 1px solid #d1d5db; margin-top: 8px; padding-top: 8px; }
+        .footer { background: #f3f4f6; padding: 20px; text-align: center; font-size: 12px; color: #6b7280; }
+        .status { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .status-paid { background: #d1fae5; color: #065f46; }
+        .status-partial { background: #fef3c7; color: #92400e; }
+        @media print {
+            body { background: white; padding: 0; }
+            .invoice-container { box-shadow: none; border-radius: 0; }
+            .no-print { display: none; }
+            button { display: none; }
+        }
+        button { background: #10b981; color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; margin: 20px auto; display: block; font-size: 16px; }
+        button:hover { background: #059669; }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="invoice-container" id="invoiceContainer">
+        <!-- المحتوى يتم تعبئته بواسطة JavaScript -->
+    </div>
+    <button onclick="window.print()" class="no-print"><i class="fas fa-print"></i> طباعة الفاتورة</button>
+    
+    <script>
+        const invoiceId = '{{ invoice_id }}';
+        
+        async function loadInvoice() {
+            const res = await axios.get(`/sales/api/invoices/${invoiceId}`);
+            const inv = res.data;
+            const companyName = "القورمي للمحاسبة";
+            
+            document.getElementById('invoiceContainer').innerHTML = `
+                <div class="invoice-header">
+                    <h1>${companyName}</h1>
+                    <p>نظام محاسبي متكامل</p>
+                </div>
+                <div class="company-info">
+                    <div><strong>رقم الفاتورة:</strong> ${inv.invoice_number}</div>
+                    <div><strong>التاريخ:</strong> ${formatDate(inv.invoice_date)}</div>
+                    <div><strong>العميل:</strong> ${inv.customer_name || 'نقدي'}</div>
+                </div>
+                <div class="invoice-details">
+                    <div class="row"><strong>رقم الهاتف:</strong> +967 1 234 567</div>
+                    <div class="row"><strong>البريد الإلكتروني:</strong> info@alqwrami.com</div>
+                    <div class="row"><strong>العنوان:</strong> اليمن - صنعاء</div>
+                </div>
+                <table class="invoice-table">
+                    <thead><tr><th>#</th><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
+                    <tbody>
+                        ${inv.details.map((d, i) => `
+                            <tr><td>${i+1}</td><td>${d.product_name}</td><td>${d.quantity}</td><td>${formatCurrency(d.unit_price)}</td><td>${formatCurrency(d.total_price)}</td></tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+                <div class="totals">
+                    <div class="row"><span>المجموع:</span><span>${formatCurrency(inv.total_amount)}</span></div>
+                    <div class="row"><span>الخصم:</span><span>${formatCurrency(inv.discount)}</span></div>
+                    <div class="row"><span>الضريبة (15%):</span><span>${formatCurrency(inv.tax_amount)}</span></div>
+                    <div class="row grand-total"><span>الإجمالي:</span><span>${formatCurrency(inv.net_amount)}</span></div>
+                    <div class="row"><span>المدفوع:</span><span>${formatCurrency(inv.paid_amount)}</span></div>
+                    <div class="row"><span>المتبقي:</span><span>${formatCurrency(inv.remaining_amount)}</span></div>
+                    <div class="row"><span>الحالة:</span><span class="status ${inv.status === 'paid' ? 'status-paid' : 'status-partial'}">${inv.status === 'paid' ? 'مدفوعة' : 'مدفوعة جزئياً'}</span></div>
+                </div>
+                <div class="footer">
+                    <p>شكراً لثقتكم بنا</p>
+                    <p style="margin-top:5px;">هذه الفاتورة صادرة إلكترونياً وتعتبر مستنداً رسمياً</p>
+                </div>
+            `;
+        }
+        
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('ar-SA', { style: 'currency', currency: 'YER' }).format(amount);
+        }
+        
+        function formatDate(dateString) {
+            if(!dateString) return '-';
+            const d = new Date(dateString);
+            return d.toLocaleDateString('ar-SA');
+        }
+        
+        loadInvoice();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</body>
+</html>

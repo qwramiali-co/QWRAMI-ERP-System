@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}القيود اليومية - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}edit{% endblock %}
+
+{% block page_title %}القيود اليومية{% endblock %}
+
+{% block breadcrumb %}الحسابات والمالية / القيود اليومية{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-edit text-indigo-500 ml-2"></i> القيود اليومية</h2>
+        <button onclick="openJournalEntryModal()" class="btn-gradient px-4 py-2 rounded-lg text-white flex items-center gap-2">
+            <i class="fas fa-plus-circle"></i> قيد جديد
+        </button>
+    </div>
+
+    <!-- فلتر -->
+    <div class="bg-gray-50 rounded-xl p-4 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div><label class="text-xs">من تاريخ</label><input type="date" id="filterStartDate" class="form-input py-2"></div>
+            <div><label class="text-xs">إلى تاريخ</label><input type="date" id="filterEndDate" class="form-input py-2"></div>
+            <div class="flex items-end"><button onclick="applyFilters()" class="btn-gradient px-4 py-2 rounded-lg"><i class="fas fa-search"></i> بحث</button></div>
+        </div>
+    </div>
+
+    <!-- إحصائيات -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">إجمالي القيود</p><p id="totalEntries" class="text-2xl font-bold text-gray-800">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">قيد معتمدة</p><p id="approvedEntries" class="text-2xl font-bold text-green-600">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">قيد قيد الانتظار</p><p id="pendingEntries" class="text-2xl font-bold text-amber-600">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">آخر قيد</p><p id="lastEntry" class="text-sm font-semibold text-blue-600">-</p></div>
+    </div>
+
+    <!-- جدول القيود -->
+    <div class="overflow-x-auto">
+        <table class="data-table w-full">
+            <thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>المرجع</th><th>مدين</th><th>دائن</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+            <tbody id="entriesTable"><tr><td colspan="8" class="text-center py-12"><i class="fas fa-spinner fa-pulse"></i> جاري التحميل...</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- مودال قيد محاسبي -->
+<div id="journalEntryModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b p-5 flex justify-between"><h3 id="entryModalTitle"><i class="fas fa-plus-circle text-indigo-500 ml-2"></i> قيد يومي جديد</h3><button onclick="closeJournalEntryModal()"><i class="fas fa-times"></i></button></div>
+        <form id="journalEntryForm" class="p-6 space-y-4">
+            <input type="hidden" id="entryId">
+            <div class="grid grid-cols-2 gap-4"><div><label>التاريخ *</label><input type="date" id="entryDate" class="form-input" required></div><div><label>المرجع</label><input type="text" id="reference" class="form-input" placeholder="رقم المستند"></div></div>
+            <div><label>البيان *</label><textarea id="description" rows="2" class="form-input" required placeholder="وصف القيد"></textarea></div>
+            <div><label>نوع القيد</label><select id="entryType" class="form-input"><option value="normal">عادي</option><option value="adjustment">تسوية</option><option value="closing">إقفال</option></select></div>
+            
+            <div><div class="flex justify-between mb-2"><label class="font-semibold">تفاصيل القيد</label><button type="button" onclick="addDetailRow()" class="text-emerald-600 text-sm"><i class="fas fa-plus"></i> إضافة سطر</button></div>
+            <div class="overflow-x-auto"><table class="w-full"><thead class="bg-gray-50"><tr><th class="p-2">الحساب</th><th class="p-2">مدين</th><th class="p-2">دائن</th><th class="p-2">مركز تكلفة</th><th class="p-2">ملاحظات</th><th class="p-2"></th></tr></thead><tbody id="detailsTable"></tbody></table></div></div>
+            
+            <div class="bg-gray-50 rounded-xl p-3"><div class="flex justify-between"><span class="font-semibold">إجمالي المدين:</span><span id="totalDebit" class="font-bold text-emerald-600">0.00</span><span class="font-semibold">إجمالي الدائن:</span><span id="totalCredit" class="font-bold text-red-600">0.00</span><span class="font-semibold">الفرق:</span><span id="difference" class="font-bold text-blue-600">0.00</span></div></div>
+            <div><label>ملاحظات</label><textarea id="notes" rows="2" class="form-input"></textarea></div>
+            <div class="flex justify-end gap-3 pt-4"><button type="button" onclick="closeJournalEntryModal()">إلغاء</button><button type="submit" class="btn-gradient">حفظ القيد</button></div>
+        </form>
+    </div>
+</div>
+
+<script>
+let entries = [], accounts = [], detailRows = [];
+
+async function loadEntries() {
+    const startDate = document.getElementById('filterStartDate').value;
+    const endDate = document.getElementById('filterEndDate').value;
+    let url = '/accounting/api/journal-entries';
+    if(startDate) url += `?start_date=${startDate}`;
+    if(endDate) url += `${startDate ? '&' : '?'}end_date=${endDate}`;
+    try { const res = await axios.get(url); entries = res.data; renderTable(); updateStats(); } catch(e) { console.error(e); }
+}
+
+async function loadAccounts() { try { const res = await axios.get('/accounting/api/chart-of-accounts/flat'); accounts = res.data; } catch(e) {} }
+
+function renderTable() {
+    const tbody = document.getElementById('entriesTable');
+    if(entries.length === 0) { tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8">لا توجد قيود</td></tr>'; return; }
+    tbody.innerHTML = entries.map(e => `
+        <tr class="hover:bg-gray-50"><td class="font-semibold">${e.entry_number}</td><td>${formatDate(e.entry_date)}</td><td>${e.description}</td><td>${e.reference || '-'}</td>
+        <td class="text-emerald-600 font-semibold">${formatCurrency(e.total_debit)}</td><td class="text-red-600 font-semibold">${formatCurrency(e.total_credit)}</td>
+        <td>${e.is_approved ? '<span class="status-badge status-paid">معتمد</span>' : '<span class="status-badge status-pending">قيد الانتظار</span>'}</td>
+        <td><button onclick="viewEntry(${e.id})" class="text-blue-500"><i class="fas fa-eye"></i></button> ${!e.is_approved ? `<button onclick="approveEntry(${e.id})" class="text-green-500 mx-1"><i class="fas fa-check-circle"></i></button><button onclick="deleteEntry(${e.id})" class="text-red-500"><i class="fas fa-trash"></i></button>` : ''}</td></tr>
+    `).join('');
+}
+
+function updateStats() {
+    document.getElementById('totalEntries').textContent = entries.length;
+    document.getElementById('approvedEntries').textContent = entries.filter(e => e.is_approved).length;
+    document.getElementById('pendingEntries').textContent = entries.filter(e => !e.is_approved).length;
+    if(entries.length) document.getElementById('lastEntry').textContent = formatDate(entries[0].entry_date);
+}
+
+function addDetailRow(data = null) {
+    const rowId = detailRows.length;
+    detailRows.push({ id: rowId, account_id: data?.account_id || '', debit: data?.debit || 0, credit: data?.credit || 0, cost_center: data?.cost_center || '', notes: data?.notes || '' });
+    renderDetailsTable();
+}
+
+function removeDetailRow(rowId) { detailRows = detailRows.filter(r => r.id !== rowId); renderDetailsTable(); }
+
+function renderDetailsTable() {
+    const tbody = document.getElementById('detailsTable');
+    tbody.innerHTML = detailRows.map(row => `
+        <tr><td><select class="account-select w-full p-1 border rounded" data-id="${row.id}" onchange="updateDetail(${row.id}, 'account_id', this.value)"><option value="">اختر حساب</option>${accounts.map(a => `<option value="${a.id}" ${row.account_id == a.id ? 'selected' : ''}>${a.account_code} - ${a.account_name}</option>`).join('')}</select></td>
+        <td><input type="number" class="debit-input w-28 p-1 border rounded" data-id="${row.id}" value="${row.debit}" step="0.01" onchange="updateDetail(${row.id}, 'debit', parseFloat(this.value) || 0)"></td>
+        <td><input type="number" class="credit-input w-28 p-1 border rounded" data-id="${row.id}" value="${row.credit}" step="0.01" onchange="updateDetail(${row.id}, 'credit', parseFloat(this.value) || 0)"></td>
+        <td><input type="text" class="w-24 p-1 border rounded" data-id="${row.id}" value="${row.cost_center}" onchange="updateDetail(${row.id}, 'cost_center', this.value)"></td>
+        <td><input type="text" class="w-32 p-1 border rounded" data-id="${row.id}" value="${row.notes}" onchange="updateDetail(${row.id}, 'notes', this.value)"></td>
+        <td><button type="button" onclick="removeDetailRow(${row.id})" class="text-red-500"><i class="fas fa-trash"></i></button></td></tr>
+    `).join('');
+    calculateTotals();
+}
+
+function updateDetail(rowId, field, value) {
+    const row = detailRows.find(r => r.id === rowId);
+    if(row) { row[field] = value; if(field === 'debit' && value > 0) row.credit = 0; if(field === 'credit' && value > 0) row.debit = 0; renderDetailsTable(); }
+}
+
+function calculateTotals() {
+    const totalDebit = detailRows.reduce((s, r) => s + (r.debit || 0), 0);
+    const totalCredit = detailRows.reduce((s, r) => s + (r.credit || 0), 0);
+    document.getElementById('totalDebit').textContent = formatCurrency(totalDebit);
+    document.getElementById('totalCredit').textContent = formatCurrency(totalCredit);
+    document.getElementById('difference').textContent = formatCurrency(totalDebit - totalCredit);
+    return { totalDebit, totalCredit };
+}
+
+function openJournalEntryModal() {
+    detailRows = [];
+    document.getElementById('entryForm').reset();
+    document.getElementById('entryId').value = '';
+    document.getElementById('entryDate').value = new Date().toISOString().split('T')[0];
+    renderDetailsTable();
+    document.getElementById('journalEntryModal').style.display = 'flex';
+    document.getElementById('journalEntryModal').classList.remove('hidden');
+}
+
+function closeJournalEntryModal() {
+    document.getElementById('journalEntryModal').style.display = 'none';
+    document.getElementById('journalEntryModal').classList.add('hidden');
+}
+
+document.getElementById('journalEntryForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const { totalDebit, totalCredit } = calculateTotals();
+    if(Math.abs(totalDebit - totalCredit) > 0.01) { showError('مجموع المدين لا يساوي مجموع الدائن'); return; }
+    if(detailRows.length === 0) { showError('أضف تفاصيل القيد'); return; }
+    const data = {
+        entry_date: document.getElementById('entryDate').value,
+        description: document.getElementById('description').value,
+        reference: document.getElementById('reference').value,
+        entry_type: document.getElementById('entryType').value,
+        notes: document.getElementById('notes').value,
+        details: detailRows.map(r => ({ account_id: r.account_id, debit: r.debit, credit: r.credit, cost_center: r.cost_center, notes: r.notes }))
+    };
+    if(!data.description) { showError('يرجى إدخال البيان'); return; }
+    showLoader();
+    try { await axios.post('/accounting/api/journal-entries', data); showSuccess('تم إنشاء القيد'); closeJournalEntryModal(); await loadEntries(); } catch(e) { showError(e.response?.data?.error || 'حدث خطأ'); }
+    hideLoader();
+});
+
+async function approveEntry(id) { if(!await confirmAction('اعتماد هذا القيد؟')) return; showLoader(); try { await axios.post(`/accounting/api/journal-entries/${id}/approve`); showSuccess('تم الاعتماد'); await loadEntries(); } catch(e) { showError('خطأ'); } hideLoader(); }
+async function deleteEntry(id) { if(!await confirmAction('حذف هذا القيد؟')) return; showLoader(); try { await axios.delete(`/accounting/api/journal-entries/${id}`); showSuccess('تم الحذف'); await loadEntries(); } catch(e) { showError('خطأ'); } hideLoader(); }
+function viewEntry(id) { const entry = entries.find(e => e.id === id); if(entry) { let details = entry.details.map(d => `${d.account_name}: ${formatCurrency(d.debit)} مدين / ${formatCurrency(d.credit)} دائن`).join('\n'); showSuccess(`قيد رقم ${entry.entry_number}\n${entry.description}\n${details}`); } }
+function applyFilters() { loadEntries(); }
+
+loadEntries(); loadAccounts();
+</script>
+{% endblock %}

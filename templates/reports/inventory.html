@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}تقرير المخزون - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}boxes{% endblock %}
+
+{% block page_title %}تقرير المخزون{% endblock %}
+
+{% block breadcrumb %}التقارير / تقرير المخزون{% endblock %}
+
+{% block content %}
+
+<div class="space-y-6">
+    
+    <!-- بطاقات الإحصائيات -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="bg-white rounded-2xl shadow-sm p-4 border-r-4 border-blue-500">
+            <p class="text-gray-500 text-sm">إجمالي المنتجات</p>
+            <p id="totalProducts" class="text-2xl font-bold text-gray-800">0</p>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm p-4 border-r-4 border-emerald-500">
+            <p class="text-gray-500 text-sm">قيمة المخزون</p>
+            <p id="totalValue" class="text-2xl font-bold text-emerald-600">0</p>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm p-4 border-r-4 border-purple-500">
+            <p class="text-gray-500 text-sm">القيمة البيعية</p>
+            <p id="salesValue" class="text-2xl font-bold text-purple-600">0</p>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm p-4 border-r-4 border-amber-500">
+            <p class="text-gray-500 text-sm">منتجات منخفضة</p>
+            <p id="lowStockCount" class="text-2xl font-bold text-amber-600">0</p>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm p-4 border-r-4 border-red-500">
+            <p class="text-gray-500 text-sm">منتجات نفدت</p>
+            <p id="outOfStockCount" class="text-2xl font-bold text-red-600">0</p>
+        </div>
+    </div>
+
+    <!-- فلتر -->
+    <div class="bg-white rounded-2xl shadow-sm p-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="text-sm text-gray-600">التصنيف</label>
+                <select id="categoryFilter" class="form-input py-2">
+                    <option value="">جميع التصنيفات</option>
+                </select>
+            </div>
+            <div>
+                <label class="text-sm text-gray-600">حالة المخزون</label>
+                <select id="stockFilter" class="form-input py-2">
+                    <option value="all">الكل</option>
+                    <option value="low">منخفض المخزون فقط</option>
+                </select>
+            </div>
+            <div class="flex items-end">
+                <button onclick="loadReport()" class="btn-gradient px-6 py-2 rounded-lg">
+                    <i class="fas fa-search ml-2"></i> بحث
+                </button>
+            </div>
+            <div class="flex items-end justify-end">
+                <button onclick="exportReport()" class="bg-white border border-gray-300 px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-50">
+                    <i class="fas fa-download ml-2"></i> تصدير Excel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- جدول المنتجات -->
+    <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="data-table w-full">
+                <thead>
+                    <tr>
+                        <th>الكود</th>
+                        <th>المنتج</th>
+                        <th>التصنيف</th>
+                        <th>الوحدة</th>
+                        <th>المخزون الحالي</th>
+                        <th>الحد الأدنى</th>
+                        <th>سعر الشراء</th>
+                        <th>سعر البيع</th>
+                        <th>قيمة المخزون</th>
+                        <th>الحالة</th>
+                    </tr>
+                </thead>
+                <tbody id="productsTable">
+                    <tr><td colspan="10" class="text-center py-12 text-gray-400">
+                        <i class="fas fa-spinner fa-pulse text-2xl"></i>
+                        <p class="mt-2">جاري التحميل...</p>
+                    </td
+                </tbody>
+             </table>
+        </div>
+    </div>
+</div>
+
+<script>
+let reportData = null;
+
+async function loadCategories() {
+    try {
+        const res = await axios.get('/reports/api/categories');
+        const select = document.getElementById('categoryFilter');
+        select.innerHTML = '<option value="">جميع التصنيفات</option>' + 
+            res.data.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    } catch(e) {}
+}
+
+async function loadReport() {
+    const categoryId = document.getElementById('categoryFilter').value;
+    const lowStockOnly = document.getElementById('stockFilter').value === 'low';
+    
+    let url = `/reports/api/inventory?low_stock_only=${lowStockOnly}`;
+    if(categoryId) url += `&category_id=${categoryId}`;
+    
+    try {
+        const res = await axios.get(url);
+        reportData = res.data;
+        updateStats();
+        renderTable();
+    } catch(e) {
+        console.error(e);
+        showError('حدث خطأ في تحميل التقرير');
+    }
+}
+
+function updateStats() {
+    if(!reportData) return;
+    document.getElementById('totalProducts').textContent = reportData.summary.total_products;
+    document.getElementById('totalValue').textContent = formatCurrency(reportData.summary.total_value);
+    document.getElementById('salesValue').textContent = formatCurrency(reportData.summary.total_sales_value);
+    document.getElementById('lowStockCount').textContent = reportData.summary.low_stock_count;
+    document.getElementById('outOfStockCount').textContent = reportData.summary.out_of_stock_count;
+}
+
+function renderTable() {
+    const tbody = document.getElementById('productsTable');
+    const products = reportData?.products || [];
+    
+    if(products.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="text-center py-12 text-gray-400">لا توجد منتجات</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = products.map(p => `
+        <tr class="hover:bg-gray-50">
+            <td class="font-mono text-sm">${p.product_code}</td>
+            <td>
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-box text-gray-500"></i>
+                    </div>
+                    <span class="font-semibold">${escapeHtml(p.name)}</span>
+                </div>
+            </td>
+            <td>${p.category || '-'}</td>
+            <td>${p.unit}</td>
+            <td class="font-semibold ${p.current_stock <= p.min_stock ? 'text-red-600' : 'text-gray-800'}">${p.current_stock}</td>
+            <td>${p.min_stock}</td>
+            <td>${formatCurrency(p.purchase_price)}</td>
+            <td class="text-emerald-600">${formatCurrency(p.selling_price)}</td>
+            <td>${formatCurrency(p.stock_value)}</td>
+            <td>${getStockStatusBadge(p.stock_status)}</td>
+        </tr>
+    `).join('');
+}
+
+function getStockStatusBadge(status) {
+    if(status === 'منخفض') return '<span class="status-badge status-pending"><i class="fas fa-exclamation-triangle"></i> منخفض</span>';
+    if(status === 'نفد') return '<span class="status-badge status-cancelled"><i class="fas fa-ban"></i> نفد</span>';
+    return '<span class="status-badge status-paid"><i class="fas fa-check-circle"></i> جيد</span>';
+}
+
+function exportReport() {
+    if(!reportData || !reportData.products.length) {
+        showError('لا توجد بيانات للتصدير');
+        return;
+    }
+    
+    let csv = 'الكود,المنتج,التصنيف,الوحدة,المخزون الحالي,الحد الأدنى,سعر الشراء,سعر البيع,قيمة المخزون,الحالة\n';
+    reportData.products.forEach(p => {
+        csv += `"${p.product_code}","${p.name}","${p.category || ''}","${p.unit}",${p.current_stock},${p.min_stock},${p.purchase_price},${p.selling_price},${p.stock_value},"${p.stock_status}"\n`;
+    });
+    
+    const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `inventory_report_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    showSuccess('تم تصدير التقرير');
+}
+
+function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m) { return m==='&'?'&amp;':m==='<'?'&lt;':'&gt;'; }); }
+
+loadCategories();
+loadReport();
+</script>
+{% endblock %}

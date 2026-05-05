@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}مرتجعات المشتريات - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}undo-alt{% endblock %}
+
+{% block page_title %}مرتجعات المشتريات{% endblock %}
+
+{% block breadcrumb %}المشتريات / مرتجعات المشتريات{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-undo-alt text-orange-500 ml-2"></i> مرتجعات المشتريات</h2>
+        <button onclick="openReturnModal()" class="btn-gradient px-4 py-2 rounded-lg text-white flex items-center gap-2">
+            <i class="fas fa-plus-circle"></i> مرتجع جديد
+        </button>
+    </div>
+    
+    <div class="overflow-x-auto">
+        <table class="data-table w-full">
+            <thead>
+                <tr><th>رقم المرتجع</th><th>تاريخ المرتجع</th><th>المورد</th><th>رقم الفاتورة</th><th>المبلغ</th><th>السبب</th><th>الحالة</th><th></th></tr>
+            </thead>
+            <tbody id="returnsTable"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- مودال إضافة مرتجع -->
+<div id="returnModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b p-5 flex justify-between">
+            <h3 class="text-xl font-bold"><i class="fas fa-undo-alt text-orange-500 ml-2"></i> إضافة مرتجع مشتريات</h3>
+            <button onclick="closeReturnModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        
+        <form id="returnForm" class="p-6 space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+                <div><label class="form-label">التاريخ *</label><input type="date" id="return_date" class="form-input" required></div>
+                <div><label class="form-label">المورد *</label><select id="return_supplier_id" class="form-input" required><option value="">اختر المورد</option></select></div>
+                <div><label class="form-label">رقم الفاتورة</label><select id="return_invoice_id" class="form-input"><option value="">اختر الفاتورة</option></select></div>
+                <div><label class="form-label">المبلغ</label><input type="number" id="return_amount" class="form-input" step="0.01" readonly></div>
+                <div class="col-span-2"><label class="form-label">سبب المرتجع</label><textarea id="return_reason" rows="2" class="form-input" placeholder="سبب الإرجاع..."></textarea></div>
+            </div>
+            <div class="flex justify-end gap-3 pt-4">
+                <button type="button" onclick="closeReturnModal()" class="px-5 py-2 border rounded-xl">إلغاء</button>
+                <button type="submit" class="btn-gradient px-6 py-2 rounded-xl"><i class="fas fa-save"></i> حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let returns = [];
+
+async function loadReturns() {
+    try {
+        const res = await axios.get('/purchase/api/returns');
+        returns = res.data;
+        renderReturnsTable();
+    } catch(e) { console.error(e); }
+}
+
+function renderReturnsTable() {
+    const tbody = document.getElementById('returnsTable');
+    if(returns.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-12 text-gray-400"><i class="fas fa-inbox text-4xl"></i><p>لا توجد مرتجعات</p></td></tr>';
+        return;
+    }
+    tbody.innerHTML = returns.map(r => `
+        <tr class="hover:bg-gray-50">
+            <td class="font-semibold">${r.return_number}</td>
+            <td>${formatDate(r.return_date)}</td>
+            <td>${r.supplier_name || '-'}</td>
+            <td>${r.purchase_invoice_number || '-'}</td>
+            <td class="text-red-600">${formatCurrency(r.total_amount)}</td>
+            <td>${r.reason || '-'}</td>
+            <td>${r.status === 'approved' ? '<span class="status-badge status-paid">معتمد</span>' : '<span class="status-badge status-pending">قيد المراجعة</span>'}</td>
+            <td><button onclick="approveReturn(${r.id})" class="text-green-500"><i class="fas fa-check-circle"></i></button></td>
+        </tr>
+    `).join('');
+}
+
+async function openReturnModal() {
+    document.getElementById('return_date').value = new Date().toISOString().split('T')[0];
+    await loadSuppliersForReturn();
+    document.getElementById('returnModal').classList.remove('hidden');
+    document.getElementById('returnModal').style.display = 'flex';
+}
+
+function closeReturnModal() {
+    document.getElementById('returnModal').classList.add('hidden');
+    document.getElementById('returnModal').style.display = 'none';
+}
+
+async function loadSuppliersForReturn() {
+    const res = await axios.get('/purchase/api/suppliers');
+    const select = document.getElementById('return_supplier_id');
+    select.innerHTML = '<option value="">اختر المورد</option>' + res.data.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+}
+
+document.getElementById('return_supplier_id').addEventListener('change', async (e) => {
+    const supplierId = e.target.value;
+    if(!supplierId) return;
+    const res = await axios.get(`/purchase/api/invoices?supplier_id=${supplierId}`);
+    const invoiceSelect = document.getElementById('return_invoice_id');
+    invoiceSelect.innerHTML = '<option value="">اختر الفاتورة</option>' + 
+        res.data.filter(i => i.status === 'confirmed').map(i => `<option value="${i.id}" data-amount="${i.net_amount}">${i.invoice_number} - ${formatCurrency(i.net_amount)}</option>`).join('');
+});
+
+document.getElementById('return_invoice_id').addEventListener('change', (e) => {
+    const option = e.target.options[e.target.selectedIndex];
+    const amount = option.dataset.amount;
+    document.getElementById('return_amount').value = amount;
+});
+
+document.getElementById('returnForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = {
+        return_date: document.getElementById('return_date').value,
+        supplier_id: document.getElementById('return_supplier_id').value,
+        purchase_invoice_id: document.getElementById('return_invoice_id').value,
+        total_amount: parseFloat(document.getElementById('return_amount').value),
+        reason: document.getElementById('return_reason').value
+    };
+    showLoader();
+    try {
+        await axios.post('/purchase/api/returns', data);
+        showSuccess('تم إنشاء المرتجع');
+        closeReturnModal();
+        loadReturns();
+    } catch(e) { showError('حدث خطأ'); }
+    hideLoader();
+});
+
+async function approveReturn(id) {
+    const confirmed = await confirmAction('اعتماد هذا المرتجع؟', 'اعتماد');
+    if(!confirmed) return;
+    await axios.post(`/purchase/api/returns/${id}/approve`);
+    showSuccess('تم اعتماد المرتجع');
+    loadReturns();
+}
+
+loadReturns();
+</script>
+{% endblock %}

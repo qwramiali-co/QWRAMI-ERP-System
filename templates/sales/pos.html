@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+
+{% block title %}نقطة البيع POS - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}cash-register{% endblock %}
+
+{% block page_title %}نقطة البيع (POS){% endblock %}
+
+{% block breadcrumb %}المبيعات / نقطة البيع{% endblock %}
+
+{% block content %}
+
+<style>
+    .pos-product-card {
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+    .pos-product-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px -5px rgba(0,0,0,0.1);
+    }
+    .cart-item {
+        transition: all 0.2s ease;
+    }
+    .cart-item:hover {
+        background-color: #f8fafc;
+    }
+    .keypad-btn {
+        transition: all 0.1s ease;
+    }
+    .keypad-btn:active {
+        transform: scale(0.95);
+    }
+</style>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    
+    <!-- الأيسر: المنتجات -->
+    <div class="lg:col-span-2">
+        <div class="bg-white rounded-2xl shadow-md p-4">
+            <!-- بحث -->
+            <div class="relative mb-4">
+                <i class="fas fa-search absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                <input type="text" id="posSearch" placeholder="بحث عن منتج (اسم أو باركود)..." 
+                       class="w-full pr-9 pl-4 py-3 border rounded-xl focus:outline-none focus:border-emerald-400">
+            </div>
+            
+            <!-- أزرار التصنيفات -->
+            <div class="flex gap-2 overflow-x-auto pb-2 mb-4">
+                <button onclick="filterProducts('all')" class="category-filter active px-4 py-1.5 rounded-full text-sm bg-emerald-500 text-white">الكل</button>
+            </div>
+            
+            <!-- شبكة المنتجات -->
+            <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[500px] overflow-y-auto p-1">
+                <div class="text-center py-12 col-span-full text-gray-400">
+                    <i class="fas fa-spinner fa-pulse text-2xl"></i>
+                    <p class="mt-2">جاري تحميل المنتجات...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- الأيمن: سلة المشتريات -->
+    <div class="bg-white rounded-2xl shadow-md p-4 flex flex-col h-[calc(100vh-150px)]">
+        <h3 class="font-bold text-lg mb-3 pb-2 border-b"><i class="fas fa-shopping-cart text-emerald-500 ml-2"></i> سلة المشتريات</h3>
+        
+        <!-- قائمة السلة -->
+        <div id="cartItems" class="flex-1 overflow-y-auto space-y-2 mb-4">
+            <div class="text-center text-gray-400 py-8">
+                <i class="fas fa-cart-plus text-4xl mb-2"></i>
+                <p>سلة فارغة</p>
+            </div>
+        </div>
+        
+        <!-- ملخص السلة -->
+        <div class="border-t pt-3 space-y-2">
+            <div class="flex justify-between">
+                <span class="text-gray-600">المجموع:</span>
+                <span id="cartTotal" class="font-semibold">0.00</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-gray-600">الضريبة (15%):</span>
+                <span id="cartTax">0.00</span>
+            </div>
+            <div class="flex justify-between text-lg font-bold border-t pt-2">
+                <span>الإجمالي:</span>
+                <span id="cartGrandTotal" class="text-emerald-600">0.00</span>
+            </div>
+            
+            <!-- لوحة الأرقام والمبلغ المدفوع -->
+            <div class="mt-4">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-gray-600">المبلغ المدفوع:</span>
+                    <div class="flex gap-2">
+                        <input type="number" id="paidAmount" class="w-32 p-2 border rounded-xl text-left" value="0" step="0.01">
+                        <button onclick="setExactAmount()" class="text-xs bg-gray-100 px-2 rounded">ضبط</button>
+                    </div>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-600">الباقي:</span>
+                    <span id="changeAmount" class="text-red-500">0.00</span>
+                </div>
+            </div>
+            
+            <!-- لوحة أرقام سريعة -->
+            <div class="grid grid-cols-3 gap-2 mt-2">
+                <button class="keypad-btn bg-gray-100 p-2 rounded-lg text-lg font-bold" onclick="addToPaid('1')">1</button>
+                <button class="keypad-btn bg-gray-100 p-2 rounded-lg text-lg font-bold" onclick="addToPaid('2')">2</button>
+                <button class="keypad-btn bg-gray-100 p-2 rounded-lg text-lg font-bold" onclick="addToPaid('3')">3</button>
+                <button class="keypad-btn bg-gray-100 p-2 rounded-lg text-lg font-bold" onclick="addToPaid('4')">4</button>
+                <button class="keypad-btn bg-gray-100 p-2 rounded-lg text-lg font-bold" onclick="addToPaid('5')">5</button>
+                <button class="keypad-btn bg-gray-100 p-2 rounded-lg text-lg font-bold" onclick="addToPaid('6')">6</button>
+                <button class="keypad-btn bg-gray-100 p-2 rounded-lg text-lg font-bold" onclick="addToPaid('7')">7</button>
+                <button class="keypad-btn bg-gray-100 p-2 rounded-lg text-lg font-bold" onclick="addToPaid('8')">8</button>
+                <button class="keypad-btn bg-gray-100 p-2 rounded-lg text-lg font-bold" onclick="addToPaid('9')">9</button>
+                <button class="keypad-btn bg-gray-100 p-2 rounded-lg text-lg font-bold" onclick="addToPaid('0')">0</button>
+                <button class="keypad-btn bg-gray-100 p-2 rounded-lg text-lg font-bold" onclick="addToPaid('.')">.</button>
+                <button class="keypad-btn bg-red-100 p-2 rounded-lg text-lg font-bold text-red-600" onclick="clearPaid()">C</button>
+            </div>
+            
+            <!-- أزرار الإجراءات -->
+            <div class="flex gap-2 mt-4">
+                <button onclick="clearCart()" class="flex-1 py-2 border border-red-300 text-red-600 rounded-xl hover:bg-red-50 transition">
+                    <i class="fas fa-trash-alt ml-1"></i> تفريغ
+                </button>
+                <button onclick="completeSale()" class="flex-1 btn-gradient py-2 rounded-xl text-white">
+                    <i class="fas fa-check-circle ml-1"></i> إتمام البيع
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let cart = [];
+let products = [];
+let categories = [];
+
+// تحميل المنتجات
+async function loadProducts() {
+    try {
+        const res = await axios.get('/sales/api/pos/products');
+        products = res.data;
+        renderProductsGrid();
+    } catch(e) { console.error(e); }
+}
+
+// عرض شبكة المنتجات
+function renderProductsGrid() {
+    const grid = document.getElementById('productsGrid');
+    const searchTerm = document.getElementById('posSearch').value.toLowerCase();
+    
+    let filtered = products.filter(p => 
+        p.name.toLowerCase().includes(searchTerm) || 
+        (p.barcode && p.barcode.includes(searchTerm)) ||
+        p.product_code.toLowerCase().includes(searchTerm)
+    );
+    
+    if(filtered.length === 0) {
+        grid.innerHTML = '<div class="text-center py-12 col-span-full text-gray-400"><i class="fas fa-box-open text-4xl"></i><p class="mt-2">لا توجد منتجات</p></div>';
+        return;
+    }
+    
+    grid.innerHTML = filtered.map(p => `
+        <div class="pos-product-card bg-gray-50 rounded-xl p-3 text-center hover:bg-emerald-50 border border-transparent hover:border-emerald-200" onclick="addToCart(${p.id}, '${p.name}', ${p.selling_price}, ${p.current_stock})">
+            <div class="w-12 h-12 mx-auto bg-emerald-100 rounded-full flex items-center justify-center mb-2">
+                <i class="fas fa-box text-emerald-600 text-xl"></i>
+            </div>
+            <p class="font-semibold text-sm truncate">${p.name}</p>
+            <p class="text-xs text-gray-500">${p.product_code}</p>
+            <div class="flex justify-between items-center mt-2">
+                <span class="text-emerald-600 font-bold text-sm">${formatCurrency(p.selling_price)}</span>
+                <span class="text-xs text-gray-400">${p.current_stock}</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+// إضافة إلى السلة
+function addToCart(id, name, price, stock) {
+    const existing = cart.find(item => item.id === id);
+    if(existing) {
+        if(existing.qty + 1 > stock) {
+            showError(`الكمية المطلوبة (${existing.qty + 1}) أكبر من المخزون المتوفر (${stock})`);
+            return;
+        }
+        existing.qty++;
+    } else {
+        if(1 > stock) {
+            showError(`المنتج ${name} غير متوفر بالمخزون`);
+            return;
+        }
+        cart.push({ id: id, name: name, price: price, qty: 1 });
+    }
+    renderCart();
+}
+
+// عرض السلة
+function renderCart() {
+    const container = document.getElementById('cartItems');
+    
+    if(cart.length === 0) {
+        container.innerHTML = '<div class="text-center text-gray-400 py-8"><i class="fas fa-cart-plus text-4xl mb-2"></i><p>سلة فارغة</p></div>';
+    } else {
+        container.innerHTML = cart.map((item, idx) => `
+            <div class="cart-item flex justify-between items-center p-2 border-b">
+                <div class="flex-1">
+                    <p class="font-semibold text-sm">${item.name}</p>
+                    <p class="text-xs text-gray-500">${formatCurrency(item.price)} × ${item.qty}</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="updateQty(${idx}, ${item.qty - 1})" class="w-6 h-6 rounded-full bg-gray-200 text-gray-600 hover:bg-gray-300">-</button>
+                    <span class="w-8 text-center">${item.qty}</span>
+                    <button onclick="updateQty(${idx}, ${item.qty + 1})" class="w-6 h-6 rounded-full bg-gray-200 text-gray-600 hover:bg-gray-300">+</button>
+                    <button onclick="removeFromCart(${idx})" class="text-red-500 ml-1"><i class="fas fa-trash-alt text-sm"></i></button>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    // تحديث الإجماليات
+    const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+    const tax = subtotal * 0.15;
+    const grandTotal = subtotal + tax;
+    const paid = parseFloat(document.getElementById('paidAmount').value) || 0;
+    const change = paid - grandTotal;
+    
+    document.getElementById('cartTotal').textContent = formatCurrency(subtotal);
+    document.getElementById('cartTax').textContent = formatCurrency(tax);
+    document.getElementById('cartGrandTotal').textContent = formatCurrency(grandTotal);
+    document.getElementById('changeAmount').textContent = formatCurrency(change);
+}
+
+function updateQty(idx, newQty) {
+    if(newQty <= 0) {
+        removeFromCart(idx);
+    } else {
+        cart[idx].qty = newQty;
+        renderCart();
+    }
+}
+
+function removeFromCart(idx) {
+    cart.splice(idx, 1);
+    renderCart();
+}
+
+function clearCart() {
+    if(cart.length === 0) return;
+    confirmAction('هل أنت متأكد من تفريغ السلة؟', 'تفريغ السلة').then(confirmed => {
+        if(confirmed) {
+            cart = [];
+            renderCart();
+            document.getElementById('paidAmount').value = 0;
+        }
+    });
+}
+
+function addToPaid(value) {
+    let current = document.getElementById('paidAmount').value;
+    if(value === '.' && current.includes('.')) return;
+    if(current === '0' && value !== '.') current = '';
+    document.getElementById('paidAmount').value = current + value;
+    renderCart();
+}
+
+function clearPaid() {
+    document.getElementById('paidAmount').value = 0;
+    renderCart();
+}
+
+function setExactAmount() {
+    const grandTotal = parseFloat(document.getElementById('cartGrandTotal').textContent.replace(/[^0-9.-]/g, ''));
+    document.getElementById('paidAmount').value = grandTotal;
+    renderCart();
+}
+
+// إتمام البيع
+async function completeSale() {
+    if(cart.length === 0) {
+        showError('السلة فارغة، أضف منتجات أولاً');
+        return;
+    }
+    
+    const grandTotalText = document.getElementById('cartGrandTotal').textContent;
+    const grandTotal = parseFloat(grandTotalText.replace(/[^0-9.-]/g, ''));
+    const paid = parseFloat(document.getElementById('paidAmount').value) || 0;
+    
+    if(paid < grandTotal) {
+        const confirmed = await confirmAction(`المبلغ المدفوع (${formatCurrency(paid)}) أقل من الإجمالي (${formatCurrency(grandTotal)}). هل تريد إتمام البيع كدين؟`, 'تأكيد');
+        if(!confirmed) return;
+    }
+    
+    showLoader();
+    try {
+        const items = cart.map(item => ({
+            product_id: item.id,
+            quantity: item.qty,
+            price: item.price
+        }));
+        
+        const res = await axios.post('/sales/api/pos/quick-sale', {
+            items: items,
+            paid_amount: paid
+        });
+        
+        showSuccess('تمت عملية البيع بنجاح');
+        // طباعة الإيصال
+        if(res.data.invoice) {
+            window.open(`/sales/invoices/print/${res.data.invoice.id}`, '_blank');
+        }
+        cart = [];
+        renderCart();
+        document.getElementById('paidAmount').value = 0;
+        
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ في عملية البيع');
+    }
+    hideLoader();
+}
+
+// بحث
+document.getElementById('posSearch').addEventListener('input', renderProductsGrid);
+document.getElementById('paidAmount').addEventListener('input', renderCart);
+
+// تحميل أولي
+loadProducts();
+</script>
+{% endblock %}

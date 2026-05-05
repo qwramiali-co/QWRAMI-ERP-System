@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block title %}المخازن - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}building{% endblock %}
+
+{% block page_title %}المخازن{% endblock %}
+
+{% block breadcrumb %}المخزون / المخازن{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <h2 class="text-xl font-bold text-gray-800">
+            <i class="fas fa-warehouse text-purple-500 ml-2"></i> 
+            إدارة المخازن
+        </h2>
+        <button onclick="openWarehouseModal()" class="btn-gradient px-4 py-2 rounded-lg text-white flex items-center gap-2">
+            <i class="fas fa-plus-circle"></i> مخزن جديد
+        </button>
+    </div>
+
+    <!-- إحصائيات -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">إجمالي المخازن</p>
+            <p id="totalWarehouses" class="text-2xl font-bold text-gray-800">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">مخازن نشطة</p>
+            <p id="activeWarehouses" class="text-2xl font-bold text-green-600">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">إجمالي المنتجات</p>
+            <p id="totalProducts" class="text-2xl font-bold text-blue-600">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">قيمة المخزون</p>
+            <p id="totalValue" class="text-2xl font-bold text-emerald-600">0</p>
+        </div>
+    </div>
+
+    <!-- جدول المخازن -->
+    <div class="overflow-x-auto">
+        <table class="data-table w-full">
+            <thead>
+                <tr>
+                    <th>الكود</th>
+                    <th>اسم المخزن</th>
+                    <th>الموقع</th>
+                    <th>المدير</th>
+                    <th>رقم الهاتف</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="warehousesTable">
+                <tr><td colspan="7" class="text-center py-12 text-gray-400">
+                    <i class="fas fa-spinner fa-pulse text-2xl"></i>
+                    <p class="mt-2">جاري التحميل...</p>
+                <td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- مودال إضافة/تعديل مخزن -->
+<div id="warehouseModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
+            <h3 class="text-xl font-bold" id="modalTitle">
+                <i class="fas fa-warehouse text-purple-500 ml-2"></i> 
+                إضافة مخزن جديد
+            </h3>
+            <button onclick="closeWarehouseModal()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <form id="warehouseForm" class="p-6 space-y-4">
+            <input type="hidden" id="warehouseId">
+            
+            <div>
+                <label class="form-label">كود المخزن</label>
+                <input type="text" id="code" class="form-input" placeholder="WH-001">
+            </div>
+            <div>
+                <label class="form-label">اسم المخزن *</label>
+                <input type="text" id="name" class="form-input" required placeholder="اسم المخزن">
+            </div>
+            <div>
+                <label class="form-label">الموقع</label>
+                <input type="text" id="location" class="form-input" placeholder="العنوان / المنطقة">
+            </div>
+            <div>
+                <label class="form-label">المدير المسؤول</label>
+                <select id="manager_id" class="form-input">
+                    <option value="">اختر مدير المخزن</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">رقم الهاتف</label>
+                <input type="tel" id="phone" class="form-input" placeholder="05xxxxxxxx">
+            </div>
+            <div>
+                <label class="form-label">البريد الإلكتروني</label>
+                <input type="email" id="email" class="form-input" placeholder="warehouse@company.com">
+            </div>
+            <div>
+                <label class="form-label">ملاحظات</label>
+                <textarea id="notes" rows="2" class="form-input" placeholder="ملاحظات إضافية"></textarea>
+            </div>
+            <div>
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" id="is_active" class="w-4 h-4 text-emerald-500 rounded" checked>
+                    <span class="text-gray-700">مفعل</span>
+                </label>
+            </div>
+            
+            <div class="flex justify-end gap-3 pt-4 border-t">
+                <button type="button" onclick="closeWarehouseModal()" class="px-5 py-2 border rounded-xl text-gray-600 hover:bg-gray-50">
+                    إلغاء
+                </button>
+                <button type="submit" class="btn-gradient px-6 py-2 rounded-xl">
+                    <i class="fas fa-save ml-2"></i> حفظ
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let warehouses = [];
+let users = [];
+
+// تحميل المخازن
+async function loadWarehouses() {
+    try {
+        const res = await axios.get('/inventory/api/warehouses');
+        warehouses = res.data;
+        renderWarehousesTable();
+        updateStats();
+    } catch(e) {
+        console.error(e);
+        document.getElementById('warehousesTable').innerHTML = `
+            <tr><td colspan="7" class="text-center py-8 text-red-500">
+                <i class="fas fa-exclamation-circle"></i> خطأ في تحميل البيانات
+            </td></tr>
+        `;
+    }
+}
+
+// عرض جدول المخازن
+function renderWarehousesTable() {
+    const tbody = document.getElementById('warehousesTable');
+    
+    if(warehouses.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="7" class="text-center py-12 text-gray-400">
+                <i class="fas fa-inbox text-4xl"></i>
+                <p class="mt-2">لا توجد مخازن</p>
+            </td></tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = warehouses.map(w => `
+        <tr class="hover:bg-gray-50 transition">
+            <td class="font-semibold">${w.code}</td>
+            <td>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-warehouse text-purple-600"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold">${w.name}</p>
+                        <p class="text-xs text-gray-500">${w.location || '-'}</p>
+                    </div>
+                </div>
+            </td>
+            <td>${w.location || '-'}</td>
+            <td>${w.manager_name || '-'}</td>
+            <td>${w.phone || '-'}</td>
+            <td>${w.is_active ? 
+                '<span class="status-badge status-paid"><i class="fas fa-check-circle"></i> نشط</span>' : 
+                '<span class="status-badge status-pending"><i class="fas fa-ban"></i> غير نشط</span>'}</td>
+            <td>
+                <div class="flex gap-2">
+                    <button onclick="editWarehouse(${w.id})" class="text-blue-500 hover:text-blue-700" title="تعديل">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button onclick="deleteWarehouse(${w.id})" class="text-red-500 hover:text-red-700" title="حذف">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+}
+
+// تحديث الإحصائيات
+async function updateStats() {
+    document.getElementById('totalWarehouses').textContent = warehouses.length;
+    document.getElementById('activeWarehouses').textContent = warehouses.filter(w => w.is_active).length;
+    
+    // تحميل إحصائيات المنتجات
+    try {
+        const res = await axios.get('/products/api/list');
+        const products = res.data;
+        document.getElementById('totalProducts').textContent = products.length;
+        const totalValue = products.reduce((sum, p) => sum + (p.current_stock * p.selling_price), 0);
+        document.getElementById('totalValue').textContent = formatCurrency(totalValue);
+    } catch(e) {}
+}
+
+// تحميل المستخدمين للمديرين
+async function loadUsers() {
+    try {
+        const res = await axios.get('/api/users'); // تحتاج إلى إنشاء هذا الـ API
+        users = res.data;
+        const select = document.getElementById('manager_id');
+        select.innerHTML = '<option value="">اختر مدير المخزن</option>' + 
+            users.filter(u => u.role === 'مدير مخزن' || u.role === 'مدير النظام').map(u => 
+                `<option value="${u.id}">${u.full_name} (${u.role})</option>`
+            ).join('');
+    } catch(e) { console.error(e); }
+}
+
+// فتح مودال الإضافة
+function openWarehouseModal() {
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-warehouse text-purple-500 ml-2"></i> إضافة مخزن جديد';
+    document.getElementById('warehouseForm').reset();
+    document.getElementById('warehouseId').value = '';
+    document.getElementById('is_active').checked = true;
+    document.getElementById('warehouseModal').classList.remove('hidden');
+    document.getElementById('warehouseModal').style.display = 'flex';
+}
+
+function closeWarehouseModal() {
+    document.getElementById('warehouseModal').classList.add('hidden');
+    document.getElementById('warehouseModal').style.display = 'none';
+}
+
+// تعديل مخزن
+async function editWarehouse(id) {
+    const warehouse = warehouses.find(w => w.id === id);
+    if(!warehouse) return;
+    
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit text-purple-500 ml-2"></i> تعديل المخزن';
+    document.getElementById('warehouseId').value = warehouse.id;
+    document.getElementById('code').value = warehouse.code;
+    document.getElementById('name').value = warehouse.name;
+    document.getElementById('location').value = warehouse.location || '';
+    document.getElementById('manager_id').value = warehouse.manager_id || '';
+    document.getElementById('phone').value = warehouse.phone || '';
+    document.getElementById('email').value = warehouse.email || '';
+    document.getElementById('notes').value = warehouse.notes || '';
+    document.getElementById('is_active').checked = warehouse.is_active;
+    
+    openWarehouseModal();
+}
+
+// حفظ المخزن
+document.getElementById('warehouseForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const id = document.getElementById('warehouseId').value;
+    const data = {
+        code: document.getElementById('code').value,
+        name: document.getElementById('name').value,
+        location: document.getElementById('location').value,
+        manager_id: document.getElementById('manager_id').value || null,
+        phone: document.getElementById('phone').value,
+        email: document.getElementById('email').value,
+        notes: document.getElementById('notes').value,
+        is_active: document.getElementById('is_active').checked
+    };
+    
+    if(!data.name) {
+        showError('يرجى إدخال اسم المخزن');
+        return;
+    }
+    
+    showLoader();
+    try {
+        if(id) {
+            await axios.put(`/inventory/api/warehouses/${id}`, data);
+            showSuccess('تم تحديث المخزن');
+        } else {
+            await axios.post('/inventory/api/warehouses', data);
+            showSuccess('تم إضافة المخزن');
+        }
+        closeWarehouseModal();
+        await loadWarehouses();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+});
+
+// حذف مخزن
+async function deleteWarehouse(id) {
+    const confirmed = await confirmAction('هل أنت متأكد من حذف هذا المخزن؟', 'حذف المخزن');
+    if(!confirmed) return;
+    
+    showLoader();
+    try {
+        await axios.delete(`/inventory/api/warehouses/${id}`);
+        showSuccess('تم حذف المخزن');
+        await loadWarehouses();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+}
+
+// التهيئة
+loadWarehouses();
+loadUsers();
+</script>
+{% endblock %}

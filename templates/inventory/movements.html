@@ -1,0 +1,392 @@
+{% extends "base.html" %}
+
+{% block title %}حركات المخزون - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}exchange-alt{% endblock %}
+
+{% block page_title %}حركات المخزون{% endblock %}
+
+{% block breadcrumb %}المخزون / حركات المخزون{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <h2 class="text-xl font-bold text-gray-800">
+            <i class="fas fa-exchange-alt text-purple-500 ml-2"></i> 
+            سجل حركات المخزون
+        </h2>
+        <div class="flex gap-2">
+            <button onclick="exportMovements()" class="bg-white border border-gray-300 px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-50">
+                <i class="fas fa-download ml-1"></i> تصدير
+            </button>
+            <button onclick="printMovements()" class="bg-white border border-gray-300 px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-50">
+                <i class="fas fa-print ml-1"></i> طباعة
+            </button>
+        </div>
+    </div>
+
+    <!-- فلتر البحث -->
+    <div class="bg-gray-50 rounded-xl p-4 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+            <div>
+                <label class="text-xs text-gray-500">نوع الحركة</label>
+                <select id="filterType" class="form-input py-2 text-sm">
+                    <option value="">الكل</option>
+                    <option value="in">وارد</option>
+                    <option value="out">صادر</option>
+                    <option value="transfer">تحويل</option>
+                    <option value="adjustment">تسوية</option>
+                </select>
+            </div>
+            <div>
+                <label class="text-xs text-gray-500">المنتج</label>
+                <select id="filterProduct" class="form-input py-2 text-sm">
+                    <option value="">جميع المنتجات</option>
+                </select>
+            </div>
+            <div>
+                <label class="text-xs text-gray-500">من تاريخ</label>
+                <input type="date" id="filterStartDate" class="form-input py-2 text-sm">
+            </div>
+            <div>
+                <label class="text-xs text-gray-500">إلى تاريخ</label>
+                <input type="date" id="filterEndDate" class="form-input py-2 text-sm">
+            </div>
+            <div class="flex items-end">
+                <button onclick="applyFilters()" class="btn-gradient px-4 py-2 rounded-lg text-white w-full">
+                    <i class="fas fa-search ml-1"></i> بحث
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- إحصائيات سريعة -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-green-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">إجمالي الوارد</p>
+            <p id="totalIn" class="text-2xl font-bold text-green-600">0</p>
+        </div>
+        <div class="bg-red-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">إجمالي الصادر</p>
+            <p id="totalOut" class="text-2xl font-bold text-red-600">0</p>
+        </div>
+        <div class="bg-blue-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">صافي الحركة</p>
+            <p id="netChange" class="text-2xl font-bold text-blue-600">0</p>
+        </div>
+        <div class="bg-purple-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">حركات اليوم</p>
+            <p id="todayMovements" class="text-2xl font-bold text-purple-600">0</p>
+        </div>
+    </div>
+
+    <!-- جدول الحركات -->
+    <div class="overflow-x-auto">
+        <table class="data-table w-full">
+            <thead>
+                <tr>
+                    <th>التاريخ</th>
+                    <th>المنتج</th>
+                    <th>نوع الحركة</th>
+                    <th>الكمية</th>
+                    <th>سعر الوحدة</th>
+                    <th>الإجمالي</th>
+                    <th>المخزن</th>
+                    <th>المرجع</th>
+                    <th>بواسطة</th>
+                </tr>
+            </thead>
+            <tbody id="movementsTable">
+                <tr><td colspan="9" class="text-center py-12 text-gray-400">
+                    <i class="fas fa-spinner fa-pulse text-2xl"></i>
+                    <p class="mt-2">جاري التحميل...</p>
+                </td</tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- ترقيم الصفحات -->
+    <div class="flex justify-between items-center mt-4 pt-4 border-t">
+        <p id="paginationInfo" class="text-sm text-gray-500"></p>
+        <div id="paginationButtons" class="flex gap-2"></div>
+    </div>
+</div>
+
+<!-- مودال تفاصيل الحركة -->
+<div id="movementModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
+            <h3 class="text-xl font-bold">
+                <i class="fas fa-info-circle text-blue-500 ml-2"></i> 
+                تفاصيل الحركة
+            </h3>
+            <button onclick="closeMovementModal()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        <div id="movementDetails" class="p-6">
+            <!-- يتم تعبئتها بواسطة JavaScript -->
+        </div>
+    </div>
+</div>
+
+<script>
+let movements = [];
+let currentPage = 1;
+let totalPages = 1;
+let pageSize = 20;
+
+// تحميل الحركات
+async function loadMovements() {
+    try {
+        const type = document.getElementById('filterType').value;
+        const productId = document.getElementById('filterProduct').value;
+        const startDate = document.getElementById('filterStartDate').value;
+        const endDate = document.getElementById('filterEndDate').value;
+        
+        let url = `/inventory/api/movements?limit=500`;
+        if(type) url += `&movement_type=${type}`;
+        if(productId) url += `&product_id=${productId}`;
+        if(startDate) url += `&start_date=${startDate}`;
+        if(endDate) url += `&end_date=${endDate}`;
+        
+        const res = await axios.get(url);
+        movements = res.data;
+        renderMovementsTable();
+        updateMovementStats();
+    } catch(e) {
+        console.error(e);
+        document.getElementById('movementsTable').innerHTML = `
+            <tr><td colspan="9" class="text-center py-8 text-red-500">
+                <i class="fas fa-exclamation-circle"></i> خطأ في تحميل البيانات
+            </td</tr>
+        `;
+    }
+}
+
+// عرض جدول الحركات
+function renderMovementsTable() {
+    const tbody = document.getElementById('movementsTable');
+    const start = (currentPage - 1) * pageSize;
+    const end = start + pageSize;
+    const pageMovements = movements.slice(start, end);
+    totalPages = Math.ceil(movements.length / pageSize);
+    
+    if(pageMovements.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="9" class="text-center py-12 text-gray-400">
+                <i class="fas fa-inbox text-4xl"></i>
+                <p class="mt-2">لا توجد حركات</p>
+            </td</tr>
+        `;
+        updatePagination();
+        return;
+    }
+    
+    tbody.innerHTML = pageMovements.map(m => `
+        <tr class="hover:bg-gray-50 transition cursor-pointer" onclick="showMovementDetails(${m.id})">
+            <td class="text-sm">${formatDateTime(m.created_at)}</td>
+            <td>
+                <div>
+                    <p class="font-semibold">${m.product_name || '-'}</p>
+                    <p class="text-xs text-gray-500">${m.product_code || '-'}</p>
+                </div>
+            </td>
+            <td>
+                <span class="px-2 py-1 rounded-full text-xs font-semibold
+                    ${m.movement_type === 'in' ? 'bg-green-100 text-green-700' : 
+                      m.movement_type === 'out' ? 'bg-red-100 text-red-700' : 
+                      m.movement_type === 'transfer' ? 'bg-blue-100 text-blue-700' :
+                      'bg-orange-100 text-orange-700'}">
+                    ${m.movement_type_text}
+                </span>
+            </td>
+            <td class="font-semibold ${m.movement_type === 'in' ? 'text-green-600' : 'text-red-600'}">
+                ${m.movement_type === 'out' ? '-' : '+'}${m.quantity}
+            </td>
+            <td>${formatCurrency(m.unit_price)}</td>
+            <td class="font-semibold">${formatCurrency(m.total_amount)}</td>
+            <td class="text-sm">${m.warehouse_name || '-'}</td>
+            <td class="text-sm">
+                <span class="text-gray-500">${m.reference_type || '-'}</span>
+                <span class="text-gray-400 text-xs">${m.reference_number || ''}</span>
+            </td>
+            <td class="text-sm text-gray-500">${m.creator_name || '-'}</td>
+        </tr>
+    `).join('');
+    
+    updatePagination();
+}
+
+function updatePagination() {
+    const info = document.getElementById('paginationInfo');
+    info.textContent = `عرض ${((currentPage-1)*pageSize)+1}-${Math.min(currentPage*pageSize, movements.length)} من ${movements.length} حركة`;
+    
+    const container = document.getElementById('paginationButtons');
+    if(totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+    }
+    
+    let buttons = '';
+    if(currentPage > 1) {
+        buttons += `<button onclick="changePage(${currentPage-1})" class="px-3 py-1 border rounded-lg hover:bg-gray-50">« السابق</button>`;
+    }
+    for(let i = Math.max(1, currentPage-2); i <= Math.min(totalPages, currentPage+2); i++) {
+        buttons += `<button onclick="changePage(${i})" class="px-3 py-1 rounded-lg ${i === currentPage ? 'bg-purple-500 text-white' : 'border hover:bg-gray-50'}">${i}</button>`;
+    }
+    if(currentPage < totalPages) {
+        buttons += `<button onclick="changePage(${currentPage+1})" class="px-3 py-1 border rounded-lg hover:bg-gray-50">التالي »</button>`;
+    }
+    container.innerHTML = buttons;
+}
+
+function changePage(page) {
+    currentPage = page;
+    renderMovementsTable();
+}
+
+// تحديث الإحصائيات
+async function updateMovementStats() {
+    try {
+        const res = await axios.get('/inventory/api/movements/stats');
+        const stats = res.data;
+        document.getElementById('totalIn').textContent = stats.total_in;
+        document.getElementById('totalOut').textContent = stats.total_out;
+        document.getElementById('netChange').textContent = stats.net_change;
+        document.getElementById('todayMovements').textContent = stats.today_movements;
+    } catch(e) {}
+}
+
+// تحميل المنتجات للفلتر
+async function loadProductsForFilter() {
+    try {
+        const res = await axios.get('/products/api/list');
+        const select = document.getElementById('filterProduct');
+        select.innerHTML = '<option value="">جميع المنتجات</option>' + 
+            res.data.map(p => `<option value="${p.id}">${p.name} (${p.product_code})</option>`).join('');
+    } catch(e) {}
+}
+
+// تطبيق الفلاتر
+function applyFilters() {
+    currentPage = 1;
+    loadMovements();
+}
+
+// عرض تفاصيل الحركة
+async function showMovementDetails(id) {
+    const movement = movements.find(m => m.id === id);
+    if(!movement) return;
+    
+    const content = document.getElementById('movementDetails');
+    content.innerHTML = `
+        <div class="space-y-3">
+            <div class="flex justify-between border-b pb-2">
+                <span class="text-gray-500">التاريخ:</span>
+                <span class="font-semibold">${formatDateTime(movement.created_at)}</span>
+            </div>
+            <div class="flex justify-between border-b pb-2">
+                <span class="text-gray-500">المنتج:</span>
+                <span class="font-semibold">${movement.product_name}</span>
+            </div>
+            <div class="flex justify-between border-b pb-2">
+                <span class="text-gray-500">نوع الحركة:</span>
+                <span class="font-semibold">${movement.movement_type_text}</span>
+            </div>
+            <div class="flex justify-between border-b pb-2">
+                <span class="text-gray-500">الكمية:</span>
+                <span class="font-semibold ${movement.movement_type === 'in' ? 'text-green-600' : 'text-red-600'}">${movement.quantity}</span>
+            </div>
+            <div class="flex justify-between border-b pb-2">
+                <span class="text-gray-500">سعر الوحدة:</span>
+                <span>${formatCurrency(movement.unit_price)}</span>
+            </div>
+            <div class="flex justify-between border-b pb-2">
+                <span class="text-gray-500">الإجمالي:</span>
+                <span class="font-semibold">${formatCurrency(movement.total_amount)}</span>
+            </div>
+            <div class="flex justify-between border-b pb-2">
+                <span class="text-gray-500">الكمية قبل الحركة:</span>
+                <span>${movement.before_quantity || '-'}</span>
+            </div>
+            <div class="flex justify-between border-b pb-2">
+                <span class="text-gray-500">الكمية بعد الحركة:</span>
+                <span>${movement.after_quantity || '-'}</span>
+            </div>
+            <div class="flex justify-between border-b pb-2">
+                <span class="text-gray-500">المرجع:</span>
+                <span>${movement.reference_type || '-'} ${movement.reference_number || ''}</span>
+            </div>
+            <div class="flex justify-between border-b pb-2">
+                <span class="text-gray-500">بواسطة:</span>
+                <span>${movement.creator_name || '-'}</span>
+            </div>
+            ${movement.notes ? `
+            <div class="flex justify-between">
+                <span class="text-gray-500">ملاحظات:</span>
+                <span class="text-sm">${movement.notes}</span>
+            </div>
+            ` : ''}
+        </div>
+    `;
+    
+    document.getElementById('movementModal').classList.remove('hidden');
+    document.getElementById('movementModal').style.display = 'flex';
+}
+
+function closeMovementModal() {
+    document.getElementById('movementModal').classList.add('hidden');
+    document.getElementById('movementModal').style.display = 'none';
+}
+
+// تصدير الحركات
+function exportMovements() {
+    let csv = 'التاريخ,المنتج,نوع الحركة,الكمية,سعر الوحدة,الإجمالي,المخزن,المرجع,بواسطة\n';
+    movements.forEach(m => {
+        csv += `"${formatDateTime(m.created_at)}","${m.product_name}","${m.movement_type_text}",${m.movement_type === 'out' ? '-' : ''}${m.quantity},${m.unit_price},${m.total_amount},"${m.warehouse_name || ''}","${m.reference_type || ''} ${m.reference_number || ''}","${m.creator_name || ''}"\n`;
+    });
+    const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'inventory_movements.csv';
+    link.click();
+    showSuccess('تم تصدير الحركات بنجاح');
+}
+
+function printMovements() {
+    window.print();
+}
+
+// تحديث تلقائي كل 30 ثانية
+let refreshInterval;
+function startAutoRefresh() {
+    if(refreshInterval) clearInterval(refreshInterval);
+    refreshInterval = setInterval(() => {
+        loadMovements();
+    }, 30000);
+}
+
+// التهيئة
+loadProductsForFilter();
+loadMovements();
+startAutoRefresh();
+
+window.addEventListener('beforeunload', () => {
+    if(refreshInterval) clearInterval(refreshInterval);
+});
+</script>
+
+<style>
+@media print {
+    .sidebar-group, .btn-gradient, button, .status-badge, #paginationButtons, #movementModal {
+        display: none !important;
+    }
+    body, .bg-white, .rounded-2xl {
+        background: white !important;
+        box-shadow: none !important;
+    }
+}
+</style>
+{% endblock %}

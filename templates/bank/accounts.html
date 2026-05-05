@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}الحسابات البنكية - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}university{% endblock %}
+
+{% block page_title %}الحسابات البنكية{% endblock %}
+
+{% block breadcrumb %}الصندوق والبنوك / الحسابات البنكية{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-university text-blue-500 ml-2"></i> الحسابات البنكية</h2>
+        <button onclick="openAccountModal()" class="btn-gradient px-4 py-2 rounded-lg text-white flex items-center gap-2">
+            <i class="fas fa-plus-circle"></i> حساب جديد
+        </button>
+    </div>
+
+    <!-- إحصائيات -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">إجمالي الحسابات</p><p id="totalAccounts" class="text-2xl font-bold text-gray-800">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">حسابات نشطة</p><p id="activeAccounts" class="text-2xl font-bold text-green-600">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">إجمالي الأرصدة</p><p id="totalBalance" class="text-2xl font-bold text-blue-600">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">متوسط الرصيد</p><p id="avgBalance" class="text-2xl font-bold text-purple-600">0</p></div>
+    </div>
+
+    <!-- بطاقات الحسابات البنكية -->
+    <div id="accountsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8"></div>
+
+    <!-- الحركات البنكية -->
+    <div class="mt-6">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-history text-blue-500 ml-2"></i> آخر الحركات البنكية</h3>
+            <button onclick="openTransactionModal()" class="text-emerald-600 hover:text-emerald-700 text-sm"><i class="fas fa-plus-circle"></i> حركة جديدة</button>
+        </div>
+        <div class="overflow-x-auto max-h-96 overflow-y-auto">
+            <table class="data-table w-full">
+                <thead class="sticky top-0 bg-white"><tr><th>رقم الحركة</th><th>الحساب</th><th>النوع</th><th>المبلغ</th><th>المرجع</th><th>التاريخ</th><th>التسوية</th><th></th></tr></thead>
+                <tbody id="transactionsTable"><tr><td colspan="8" class="text-center py-8"><i class="fas fa-spinner fa-pulse"></i> جاري التحميل...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- مودال حساب بنكي -->
+<div id="accountModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4"><div class="bg-white rounded-2xl w-full max-w-lg"><div class="border-b p-5 flex justify-between"><h3 id="accountModalTitle"><i class="fas fa-university text-blue-500 ml-2"></i> إضافة حساب بنكي</h3><button onclick="closeAccountModal()"><i class="fas fa-times"></i></button></div><form id="accountForm" class="p-6 space-y-4"><input type="hidden" id="accountId"><div><label>رقم الحساب *</label><input type="text" id="accountNumber" class="form-input" required></div><div><label>اسم الحساب *</label><input type="text" id="accountName" class="form-input" required></div><div><label>اسم البنك</label><input type="text" id="bankName" class="form-input"></div><div><label>رقم الآيبان</label><input type="text" id="iban" class="form-input"></div><div><label>رمز SWIFT</label><input type="text" id="swiftCode" class="form-input"></div><div><label>العملة</label><select id="currencyId" class="form-input"></select></div><div><label>الرصيد الافتتاحي</label><input type="number" id="initialBalance" class="form-input" step="0.01" value="0"></div><div><label class="flex items-center gap-2"><input type="checkbox" id="isActive" checked><span>حساب نشط</span></label></div><div><label>ملاحظات</label><textarea id="accountNotes" rows="2" class="form-input"></textarea></div><div class="flex justify-end gap-3 pt-4"><button type="button" onclick="closeAccountModal()">إلغاء</button><button type="submit" class="btn-gradient">حفظ</button></div></form></div></div>
+
+<!-- مودال حركة بنكية -->
+<div id="transactionModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4"><div class="bg-white rounded-2xl w-full max-w-md"><div class="border-b p-5 flex justify-between"><h3><i class="fas fa-exchange-alt text-blue-500 ml-2"></i> حركة بنكية جديدة</h3><button onclick="closeTransactionModal()"><i class="fas fa-times"></i></button></div><form id="transactionForm" class="p-6 space-y-4"><div><label>الحساب البنكي *</label><select id="transAccountId" class="form-input" required></select></div><div><label>نوع الحركة *</label><select id="transType" class="form-input" required><option value="deposit">إيداع (+) </option><option value="withdrawal">سحب (-) </option></select></div><div><label>المبلغ *</label><input type="number" id="transAmount" class="form-input" required step="0.01"></div><div><label>رقم المرجع</label><input type="text" id="transReference" class="form-input" placeholder="رقم الإشعار / الشيك"></div><div><label>التاريخ *</label><input type="date" id="transDate" class="form-input" required></div><div><label>ملاحظات</label><textarea id="transNotes" rows="2" class="form-input"></textarea></div><div class="flex justify-end gap-3 pt-4"><button type="button" onclick="closeTransactionModal()">إلغاء</button><button type="submit" class="btn-gradient">تسجيل</button></div></form></div></div>
+
+<script>
+let accounts = [], transactions = [], currencies = [];
+
+async function loadAccounts() { try { const res = await axios.get('/bank/api/accounts'); accounts = res.data; renderAccountsGrid(); updateStats(); } catch(e) {} }
+async function loadTransactions() { try { const res = await axios.get('/bank/api/transactions'); transactions = res.data; renderTransactionsTable(); } catch(e) {} }
+async function loadCurrencies() { try { const res = await axios.get('/bank/api/currencies'); currencies = res.data; const select = document.getElementById('currencyId'); select.innerHTML = currencies.map(c => `<option value="${c.id}">${c.code} - ${c.name}</option>`).join(''); } catch(e) {} }
+
+function renderAccountsGrid() {
+    const grid = document.getElementById('accountsGrid');
+    if(accounts.length === 0) { grid.innerHTML = '<div class="col-span-full text-center py-8 text-gray-400">لا توجد حسابات بنكية</div>'; return; }
+    grid.innerHTML = accounts.map(a => `
+        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-5 border border-blue-100">
+            <div class="flex justify-between items-start mb-3"><div><div class="flex items-center gap-2"><i class="fas fa-university text-blue-600 text-xl"></i><h3 class="font-bold text-gray-800">${a.account_name}</h3></div><p class="text-xs text-gray-500 mt-1">${a.bank_name || 'بنك'} - ${a.account_number}</p></div><div class="flex gap-1"><button onclick="editAccount(${a.id})" class="text-blue-500"><i class="fas fa-edit"></i></button><button onclick="deleteAccount(${a.id})" class="text-red-500"><i class="fas fa-trash"></i></button></div></div>
+            <div class="mb-3"><p class="text-2xl font-bold text-gray-800">${formatCurrency(a.current_balance)}</p><p class="text-xs text-gray-500">${a.currency_code || 'SAR'}</p></div>
+            <div class="flex justify-between text-xs"><span class="text-gray-500">آخر تحديث</span><span>${formatDate(a.created_at)}</span></div>
+            <div class="mt-3 pt-3 border-t border-blue-100"><span class="status-badge ${a.is_active ? 'status-paid' : 'status-pending'}">${a.is_active ? 'نشط' : 'غير نشط'}</span></div>
+        </div>
+    `).join('');
+}
+
+function renderTransactionsTable() {
+    const tbody = document.getElementById('transactionsTable');
+    if(transactions.length === 0) { tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-gray-400">لا توجد حركات</td</tr>'; return; }
+    tbody.innerHTML = transactions.slice(0, 20).map(t => `
+        <tr class="hover:bg-gray-50"><td class="text-sm">${t.transaction_number}</td><td>${t.bank_account_name || '-'}</td><td><span class="px-2 py-1 rounded-full text-xs ${t.transaction_type === 'deposit' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${t.transaction_type_text}</span></td><td class="font-semibold ${t.transaction_type === 'deposit' ? 'text-green-600' : 'text-red-600'}">${t.transaction_type === 'deposit' ? '+' : '-'}${formatCurrency(t.amount)}</td><td class="text-sm">${t.reference_number || '-'}</td><td class="text-sm">${formatDate(t.transaction_date)}</td><td>${t.is_reconciled ? '<i class="fas fa-check-circle text-green-500"></i>' : '<i class="fas fa-clock text-gray-400"></i>'}</td><td><button onclick="reconcileTransaction(${t.id})" class="text-blue-500 text-sm ${t.is_reconciled ? 'hidden' : ''}"><i class="fas fa-balance-scale"></i> تسوية</button></td></tr>
+    `).join('');
+}
+
+function updateStats() {
+    document.getElementById('totalAccounts').textContent = accounts.length;
+    document.getElementById('activeAccounts').textContent = accounts.filter(a => a.is_active).length;
+    const totalBalance = accounts.reduce((sum, a) => sum + (a.current_balance || 0), 0);
+    document.getElementById('totalBalance').textContent = formatCurrency(totalBalance);
+    document.getElementById('avgBalance').textContent = formatCurrency(totalBalance / (accounts.length || 1));
+}
+
+function openAccountModal() { document.getElementById('accountForm').reset(); document.getElementById('accountId').value = ''; document.getElementById('isActive').checked = true; document.getElementById('accountModal').style.display = 'flex'; document.getElementById('accountModal').classList.remove('hidden'); }
+function closeAccountModal() { document.getElementById('accountModal').style.display = 'none'; document.getElementById('accountModal').classList.add('hidden'); }
+async function editAccount(id) { const a = accounts.find(a => a.id === id); if(!a) return; document.getElementById('accountModalTitle').innerHTML = '<i class="fas fa-edit text-blue-500 ml-2"></i> تعديل الحساب'; document.getElementById('accountId').value = a.id; document.getElementById('accountNumber').value = a.account_number; document.getElementById('accountName').value = a.account_name; document.getElementById('bankName').value = a.bank_name || ''; document.getElementById('iban').value = a.iban || ''; document.getElementById('swiftCode').value = a.swift_code || ''; document.getElementById('currencyId').value = a.currency_id; document.getElementById('isActive').checked = a.is_active; document.getElementById('accountNotes').value = a.notes || ''; openAccountModal(); }
+
+document.getElementById('accountForm').addEventListener('submit', async (e) => { e.preventDefault(); const id = document.getElementById('accountId').value; const data = { account_number: document.getElementById('accountNumber').value, account_name: document.getElementById('accountName').value, bank_name: document.getElementById('bankName').value, iban: document.getElementById('iban').value, swift_code: document.getElementById('swiftCode').value, currency_id: parseInt(document.getElementById('currencyId').value), current_balance: parseFloat(document.getElementById('initialBalance').value), is_active: document.getElementById('isActive').checked, notes: document.getElementById('accountNotes').value }; if(!data.account_number || !data.account_name) { showError('يرجى إدخال رقم واسم الحساب'); return; } showLoader(); try { if(id) await axios.put(`/bank/api/accounts/${id}`, data); else await axios.post('/bank/api/accounts', data); showSuccess(id ? 'تم تحديث الحساب' : 'تم إضافة الحساب'); closeAccountModal(); await loadAccounts(); } catch(e) { showError(e.response?.data?.error || 'حدث خطأ'); } hideLoader(); });
+
+async function deleteAccount(id) { if(!await confirmAction('حذف هذا الحساب البنكي؟')) return; showLoader(); try { await axios.delete(`/bank/api/accounts/${id}`); showSuccess('تم الحذف'); await loadAccounts(); } catch(e) { showError('خطأ'); } hideLoader(); }
+
+function openTransactionModal() { document.getElementById('transactionForm').reset(); document.getElementById('transDate').value = new Date().toISOString().split('T')[0]; const select = document.getElementById('transAccountId'); select.innerHTML = accounts.filter(a => a.is_active).map(a => `<option value="${a.id}">${a.account_name} - ${a.bank_name} (${formatCurrency(a.current_balance)})</option>`).join(''); document.getElementById('transactionModal').style.display = 'flex'; document.getElementById('transactionModal').classList.remove('hidden'); }
+function closeTransactionModal() { document.getElementById('transactionModal').style.display = 'none'; document.getElementById('transactionModal').classList.add('hidden'); }
+
+document.getElementById('transactionForm').addEventListener('submit', async (e) => { e.preventDefault(); const data = { bank_account_id: parseInt(document.getElementById('transAccountId').value), transaction_type: document.getElementById('transType').value, amount: parseFloat(document.getElementById('transAmount').value), reference_number: document.getElementById('transReference').value, transaction_date: document.getElementById('transDate').value, notes: document.getElementById('transNotes').value }; if(!data.bank_account_id || !data.amount) { showError('يرجى ملء الحقول المطلوبة'); return; } showLoader(); try { await axios.post('/bank/api/transactions', data); showSuccess('تم تسجيل الحركة'); closeTransactionModal(); await loadTransactions(); await loadAccounts(); } catch(e) { showError(e.response?.data?.error || 'حدث خطأ'); } hideLoader(); });
+
+async function reconcileTransaction(id) { if(!await confirmAction('تسوية هذه الحركة مع كشف البنك؟')) return; showLoader(); try { await axios.post(`/bank/api/transactions/${id}/reconcile`); showSuccess('تمت التسوية'); await loadTransactions(); } catch(e) { showError('خطأ'); } hideLoader(); }
+
+loadAccounts(); loadTransactions(); loadCurrencies();
+</script>
+{% endblock %}

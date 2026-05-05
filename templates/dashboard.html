@@ -1,0 +1,526 @@
+<!-- ===================================================== -->
+<!-- dashboard.html - لوحة التحكم الرئيسية المحسّنة -->
+<!-- ===================================================== -->
+
+{% extends "base.html" %}
+
+{% block title %}لوحة التحكم - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}speedometer2{% endblock %}
+
+{% block page_title %}لوحة التحكم{% endblock %}
+
+{% block breadcrumb %}لوحة التحكم{% endblock %}
+
+{% block content %}
+
+<!-- بطاقات الإحصائيات المتقدمة -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 animate-fade-in-up">
+    
+    <!-- بطاقة المنتجات -->
+    <div class="stat-card bg-white rounded-2xl shadow-md p-6 border border-gray-100">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-sm mb-1 flex items-center gap-1">
+                    <i class="bi bi-box-seam text-emerald-500"></i>
+                    إجمالي المنتجات
+                </p>
+                <p id="total-products" class="text-3xl font-bold text-gray-800">0</p>
+            </div>
+            <div class="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center">
+                <i class="bi bi-box-seam text-emerald-500 text-2xl"></i>
+            </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-gray-100">
+            <div class="flex justify-between text-sm">
+                <span class="text-gray-500">منتجات منخفضة</span>
+                <span id="low-stock-products" class="text-amber-600 font-semibold">0</span>
+            </div>
+            <div class="w-full bg-gray-100 rounded-full h-1.5 mt-2">
+                <div id="stock-progress" class="bg-emerald-500 h-1.5 rounded-full" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- بطاقة العملاء والموردين -->
+    <div class="stat-card bg-white rounded-2xl shadow-md p-6 border border-gray-100">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-sm mb-1 flex items-center gap-1">
+                    <i class="bi bi-people text-blue-500"></i>
+                    العملاء والموردين
+                </p>
+                <div class="flex gap-4 mt-1">
+                    <div>
+                        <span id="total-customers" class="text-2xl font-bold text-gray-800">0</span>
+                        <span class="text-xs text-gray-500">عميل</span>
+                    </div>
+                    <div>
+                        <span id="total-suppliers" class="text-2xl font-bold text-gray-800">0</span>
+                        <span class="text-xs text-gray-500">مورد</span>
+                    </div>
+                </div>
+            </div>
+            <div class="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center">
+                <i class="bi bi-people text-blue-500 text-2xl"></i>
+            </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-gray-100">
+            <div class="flex items-center gap-2 text-sm">
+                <i class="bi bi-arrow-up-short text-green-500"></i>
+                <span class="text-gray-500">نمو بنسبة</span>
+                <span class="text-green-600 font-semibold">+12%</span>
+                <span class="text-gray-500">هذا الشهر</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- بطاقة المبيعات -->
+    <div class="stat-card bg-gradient-to-br from-emerald-600 to-teal-600 rounded-2xl shadow-md p-6 text-white">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-emerald-100 text-sm mb-1">مبيعات الشهر</p>
+                <p id="monthly-sales" class="text-3xl font-bold">0.00</p>
+            </div>
+            <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
+                <i class="bi bi-graph-up text-white text-2xl"></i>
+            </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-white/20">
+            <div class="flex justify-between text-sm text-emerald-100">
+                <span>المشتريات</span>
+                <span id="monthly-purchases">0.00</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- بطاقة هامش الربح -->
+    <div class="stat-card bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl shadow-md p-6 text-white">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-amber-100 text-sm mb-1">هامش الربح</p>
+                <p id="profit-margin" class="text-3xl font-bold">0%</p>
+            </div>
+            <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
+                <i class="bi bi-pie-chart text-white text-2xl"></i>
+            </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-white/20">
+            <div class="flex justify-between text-sm text-amber-100">
+                <span>صافي الربح</span>
+                <span id="net-profit" class="font-semibold">0.00</span>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- الأزرار السريعة -->
+<div class="mb-8 animate-fade-in-up" style="animation-delay: 0.1s">
+
+    <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+        <i class="fas fa-bolt text-warning fa-lg"></i>
+        الإجراءات السريعة
+    </h2>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+
+        <button onclick="window.location.href='/reports/income-statement'" 
+                class="bg-white hover:bg-gray-50 border border-gray-200 rounded-xl p-3 text-center transition-all hover:shadow-md hover:-translate-y-1 group">
+            <i class="fas fa-chart-line fa-2x text-success d-block mb-2"></i>
+            <span class="text-sm text-gray-700">تقرير الأرباح</span>
+        </button>
+
+        <button onclick="window.location.href='/sales-invoices/add'" 
+                class="bg-white hover:bg-gray-50 border border-gray-200 rounded-xl p-3 text-center transition-all hover:shadow-md hover:-translate-y-1 group">
+            <i class="fas fa-receipt fa-2x text-primary d-block mb-2"></i>
+            <span class="text-sm text-gray-700">فاتورة مبيعات</span>
+        </button>
+
+        <button onclick="window.location.href='/purchase-invoices/add'" 
+                class="bg-white hover:bg-gray-50 border border-gray-200 rounded-xl p-3 text-center transition-all hover:shadow-md hover:-translate-y-1 group">
+            <i class="fas fa-shopping-cart fa-2x text-success d-block mb-2"></i>
+            <span class="text-sm text-gray-700">فاتورة مشتريات</span>
+        </button>
+
+        <button onclick="window.location.href='/products/add'" 
+                class="bg-white hover:bg-gray-50 border border-gray-200 rounded-xl p-3 text-center transition-all hover:shadow-md hover:-translate-y-1 group">
+            <i class="fas fa-plus-circle fa-2x text-success d-block mb-2"></i>
+            <span class="text-sm text-gray-700">منتج جديد</span>
+        </button>
+
+        <button onclick="window.location.href='/people/employees'" 
+                class="bg-white hover:bg-gray-50 border border-gray-200 rounded-xl p-3 text-center transition-all hover:shadow-md hover:-translate-y-1 group">
+            <i class="fas fa-user-plus fa-2x text-primary d-block mb-2"></i>
+            <span class="text-sm text-gray-700">موظف جديد</span>
+        </button>
+
+        <button onclick="window.location.href='/cash/withdraw'" 
+                class="bg-white hover:bg-gray-50 border border-gray-200 rounded-xl p-3 text-center transition-all hover:shadow-md hover:-translate-y-1 group">
+            <i class="fas fa-arrow-circle-down fa-2x text-danger d-block mb-2"></i>
+            <span class="text-sm text-gray-700">سحب</span>
+        </button>
+
+        <button onclick="window.location.href='/cash/deposit'" 
+                class="bg-white hover:bg-gray-50 border border-gray-200 rounded-xl p-3 text-center transition-all hover:shadow-md hover:-translate-y-1 group">
+            <i class="fas fa-arrow-circle-up fa-2x text-success d-block mb-2"></i>
+            <span class="text-sm text-gray-700">إيداع</span>
+        </button>
+
+    </div>
+</div>
+
+
+<!-- الرسوم البيانية المتقدمة -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+    
+    <!-- الرسم البياني -->
+    <div class="lg:col-span-2 bg-white rounded-2xl shadow-md p-6 border border-gray-100 animate-fade-in-up" style="animation-delay: 0.2s">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-semibold text-gray-800 flex items-center gap-2">
+                <i class="bi bi-bar-chart-steps text-emerald-500 text-xl"></i>
+                المبيعات الشهرية
+            </h3>
+            <div class="flex gap-2">
+                <button onclick="changeChartType('line')" class="px-3 py-1 text-sm rounded-lg hover:bg-gray-100 transition">📈</button>
+                <button onclick="changeChartType('bar')" class="px-3 py-1 text-sm rounded-lg hover:bg-gray-100 transition">📊</button>
+            </div>
+        </div>
+        <canvas id="salesChart" height="280"></canvas>
+    </div>
+    
+    <!-- أفضل المنتجات -->
+    <div class="bg-white rounded-2xl shadow-md p-6 border border-gray-100 animate-fade-in-up" style="animation-delay: 0.3s">
+        <h3 class="font-semibold text-gray-800 mb-4 flex items-center gap-2">
+            <i class="bi bi-trophy-fill text-yellow-500 text-xl"></i>
+            أفضل المنتجات مبيعاً
+        </h3>
+        <div id="top-products-list" class="space-y-3">
+            <div class="text-center text-gray-400 py-8">
+                <i class="bi bi-arrow-repeat spin text-2xl"></i>
+                <p class="mt-2">جاري التحميل...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- الجداول -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    
+    <!-- آخر الفواتير -->
+    <div class="bg-white rounded-2xl shadow-md p-6 border border-gray-100 animate-fade-in-up" style="animation-delay: 0.4s">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-semibold text-gray-800 flex items-center gap-2">
+                <i class="bi bi-receipt text-emerald-500 text-xl"></i>
+                آخر فواتير المبيعات
+            </h3>
+            <a href="/sales-invoices" class="text-emerald-600 text-sm hover:underline flex items-center gap-1">
+                عرض الكل <i class="bi bi-arrow-left-short"></i>
+            </a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>رقم الفاتورة</th>
+                        <th>العميل</th>
+                        <th>التاريخ</th>
+                        <th>الإجمالي</th>
+                        <th>الحالة</th>
+                    </tr>
+                </thead>
+                <tbody id="recent-invoices">
+                    <tr>
+                        <td colspan="5" class="text-center py-8 text-gray-400">
+                            <i class="bi bi-arrow-repeat spin text-2xl"></i>
+                            <p class="mt-2">جاري التحميل...</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- المنتجات منخفضة المخزون -->
+    <div class="bg-white rounded-2xl shadow-md p-6 border border-gray-100 animate-fade-in-up" style="animation-delay: 0.5s">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-semibold text-gray-800 flex items-center gap-2">
+                <i class="bi bi-exclamation-triangle-fill text-amber-500 text-xl"></i>
+                تنبيهات المخزون
+            </h3>
+            <a href="/products/low-stock" class="text-emerald-600 text-sm hover:underline flex items-center gap-1">
+                عرض الكل <i class="bi bi-arrow-left-short"></i>
+            </a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>المنتج</th>
+                        <th>الرمز</th>
+                        <th>المخزون</th>
+                        <th>الحد الأدنى</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="low-stock-table">
+                    <tr>
+                        <td colspan="5" class="text-center py-8 text-gray-400">
+                            <i class="bi bi-arrow-repeat spin text-2xl"></i>
+                            <p class="mt-2">جاري التحميل...</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    .spin {
+        animation: spin 1s linear infinite;
+        display: inline-block;
+    }
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let salesChart = null;
+    let currentChartType = 'line';
+    
+    // تحميل الإحصائيات
+    async function loadDashboardStats() {
+        try {
+            const response = await axios.get('/api/dashboard/stats');
+            const data = response.data;
+            
+            document.getElementById('total-products').textContent = data.total_products;
+            document.getElementById('low-stock-products').textContent = data.low_stock_products;
+            document.getElementById('total-customers').textContent = data.total_customers;
+            document.getElementById('total-suppliers').textContent = data.total_suppliers;
+            document.getElementById('monthly-sales').textContent = formatCurrency(data.monthly_sales);
+            document.getElementById('monthly-purchases').textContent = formatCurrency(data.monthly_expenses);
+            document.getElementById('profit-margin').textContent = data.profit_margin + '%';
+            document.getElementById('net-profit').textContent = formatCurrency(data.profit);
+            
+            // تحديث progress bar
+            const stockProgress = document.getElementById('stock-progress');
+            if (stockProgress && data.total_products > 0) {
+                const percentage = (data.low_stock_products / data.total_products) * 100;
+                stockProgress.style.width = Math.min(percentage, 100) + '%';
+                if (percentage > 20) {
+                    stockProgress.classList.remove('bg-emerald-500');
+                    stockProgress.classList.add('bg-amber-500');
+                }
+            }
+            
+            if (data.low_stock_products > 0) {
+                addNotification('تنبيه المخزون', `يوجد ${data.low_stock_products} منتج منخفض المخزون`, 'warning');
+            }
+        } catch (error) {
+            console.error('خطأ:', error);
+        }
+    }
+    
+    // تغيير نوع الرسم البياني
+    function changeChartType(type) {
+        currentChartType = type;
+        loadChartData();
+    }
+    
+    // تحميل بيانات الرسم البياني
+    async function loadChartData() {
+        try {
+            const response = await axios.get('/api/dashboard/charts');
+            const data = response.data;
+            
+            const ctx = document.getElementById('salesChart').getContext('2d');
+            
+            if (salesChart) salesChart.destroy();
+            
+            const config = {
+                type: currentChartType,
+                data: {
+                    labels: data.months,
+                    datasets: [{
+                        label: 'المبيعات (ر.ي)',
+                        data: data.monthly_sales,
+                        borderColor: '#10b981',
+                        backgroundColor: currentChartType === 'line' 
+                            ? 'rgba(16, 185, 129, 0.1)' 
+                            : '#10b981',
+                        borderWidth: 3,
+                        fill: currentChartType === 'line',
+                        tension: 0.4,
+                        pointBackgroundColor: '#10b981',
+                        pointBorderColor: '#fff',
+                        pointRadius: currentChartType === 'line' ? 4 : 0,
+                        borderRadius: 8                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'top', rtl: true },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => 'المبيعات: ' + formatCurrency(ctx.raw)
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { callback: (v) => v.toLocaleString() + ' ر.ي' }
+                        }
+                    }
+                }
+            };
+            
+            salesChart = new Chart(ctx, config);
+        } catch (error) {
+            console.error('خطأ:', error);
+        }
+    }
+    
+    // تحميل أفضل المنتجات
+    async function loadTopProducts() {
+        try {
+            const response = await axios.get('/api/dashboard/charts');
+            const products = response.data.top_products;
+            const container = document.getElementById('top-products-list');
+            
+            if (!products.length) {
+                container.innerHTML = `
+                    <div class="text-center text-gray-400 py-8">
+                        <i class="bi bi-inbox text-4xl mb-2 block"></i>
+                        <p>لا توجد بيانات كافية</p>
+                    </div>`;
+                return;
+            }
+            
+            const getRankStyle = (index) => {
+                if (index === 0) return 'bg-yellow-500 text-white';
+                if (index === 1) return 'bg-gray-400 text-white';
+                if (index === 2) return 'bg-orange-600 text-white';
+                return 'bg-emerald-500 text-white';
+            };
+            
+            container.innerHTML = products.map((p, i) => `
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold ${getRankStyle(i)}">
+                            ${i + 1}
+                        </div>
+                        <div>
+                            <p class="font-semibold text-gray-800">${p.name}</p>
+                            <p class="text-xs text-gray-500">تم بيع ${p.sold} وحدة</p>
+                        </div>
+                    </div>
+                    <div class="text-sm font-semibold text-gray-700">${p.sold}</div>
+                </div>
+            `).join('');
+        } catch (error) {
+            console.error('خطأ:', error);
+        }
+    }
+    
+    // تحميل آخر الفواتير
+    async function loadRecentInvoices() {
+        try {
+            const response = await axios.get('/api/sales-invoices?limit=5');
+            const invoices = response.data;
+            const tbody = document.getElementById('recent-invoices');
+            
+            if (!invoices.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-gray-400">لا توجد فواتير</td></tr>`;
+                return;
+            }
+            
+            const getStatusBadge = (status) => {
+                if (status === 'paid') return '<span class="status-badge status-paid"><i class="bi bi-check-circle-fill"></i> مدفوعة</span>';
+                if (status === 'confirmed') return '<span class="status-badge" style="background:#dbeafe;color:#1e40af"><i class="bi bi-clock-history"></i> مؤكدة</span>';
+                return '<span class="status-badge status-pending"><i class="bi bi-hourglass-split"></i> مسودة</span>';
+            };
+            
+            tbody.innerHTML = invoices.map(inv => `
+                <tr class="hover:bg-gray-50 transition">
+                    <td class="py-2.5">${inv.invoice_number}</td>
+                    <td>${inv.customer_name || 'نقدي'}</td>
+                    <td>${formatDate(inv.invoice_date)}</td>
+                    <td class="font-semibold text-emerald-600">${formatCurrency(inv.net_amount)}</td>
+                    <td>${getStatusBadge(inv.status)}</td>
+                </tr>
+            `).join('');
+        } catch (error) {
+            console.error('خطأ:', error);
+        }
+    }
+    
+    // تحميل المنتجات منخفضة المخزون
+    async function loadLowStockProducts() {
+        try {
+            const response = await axios.get('/api/products/low-stock');
+            const products = response.data;
+            const tbody = document.getElementById('low-stock-table');
+            
+            if (!products.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-gray-400"><i class="bi bi-check2-circle text-emerald-500"></i> لا توجد منتجات منخفضة المخزون</td></tr>`;
+                return;
+            }
+            
+            const lowStockBadge = document.getElementById('low-stock-badge');
+            if (lowStockBadge) {
+                lowStockBadge.textContent = products.length;
+                lowStockBadge.classList.remove('hidden');
+            }
+            
+            tbody.innerHTML = products.map(p => `
+                <tr class="hover:bg-gray-50 transition">
+                    <td class="font-medium">${p.name}</td>
+                    <td class="text-gray-500 text-sm">${p.product_code}</td>
+                    <td><span class="px-2 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold">${p.current_stock}</span></td>
+                    <td>${p.min_stock}</td>
+                    <td><button onclick="orderProduct(${p.id})" class="text-emerald-600 hover:text-emerald-800 text-sm"><i class="bi bi-cart3 ml-1"></i> طلب</button></td>
+                </tr>
+            `).join('');
+        } catch (error) {
+            console.error('خطأ:', error);
+        }
+    }
+    
+    function orderProduct(productId) {
+        window.location.href = `/purchase-invoices/add?product=${productId}`;
+    }
+    
+    let refreshInterval;
+    function startAutoRefresh() {
+        if (refreshInterval) clearInterval(refreshInterval);
+        refreshInterval = setInterval(() => {
+            loadDashboardStats();
+            loadLowStockProducts();
+        }, 30000);
+    }
+    
+    document.addEventListener('DOMContentLoaded', async () => {
+        showLoader();
+        await Promise.all([
+            loadDashboardStats(),
+            loadChartData(),
+            loadTopProducts(),
+            loadRecentInvoices(),
+            loadLowStockProducts()
+        ]);
+        hideLoader();
+        startAutoRefresh();
+    });
+    
+    window.addEventListener('beforeunload', () => {
+        if (refreshInterval) clearInterval(refreshInterval);
+    });
+</script>
+{% endblock %}

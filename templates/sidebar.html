@@ -1,0 +1,412 @@
+<!-- ===================================================== -->
+<!-- sidebar.html - القائمة الجانبية لنظام القورمي المحاسبي -->
+<!-- تصميم محسّن باستخدام Font Awesome 6 -->
+<!-- ===================================================== -->
+
+<aside id="sidebar" class="w-80 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white shadow-2xl transition-all duration-300 overflow-y-auto fixed lg:relative lg:translate-x-0 -translate-x-full z-40 h-full">
+    
+    <!-- شعار النظام -->
+    <div class="p-6 border-b border-white/10">
+        <div class="flex items-center justify-center gap-3">
+            <div class="relative">
+                <div class="w-14 h-14 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <i class="fas fa-chart-line text-white text-2xl"></i>
+                </div>
+                <div class="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full animate-pulse"></div>
+            </div>
+            <div class="text-right">
+                <h1 class="text-xl font-black tracking-tight">
+                    <span class="bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">القورمي</span>
+                    <span class="text-white"> للمحاسبة</span>
+                </h1>
+                <p class="text-[10px] text-gray-400 tracking-wider">ALQURMI ACCOUNTING SYSTEM</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ترحيب بالمستخدم -->
+    <div class="px-6 py-4 border-b border-white/10 bg-white/5">
+        <div class="flex items-center gap-3">
+            <div class="relative">
+                <div class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-full flex items-center justify-center">
+                    <i class="fas fa-user text-white text-lg"></i>
+                </div>
+                <div class="absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-gray-900"></div>
+            </div>
+            <div class="flex-1">
+                <p id="sidebar-user-name" class="text-sm font-semibold">مرحباً، مدير النظام</p>
+                <p id="sidebar-user-role" class="text-xs text-gray-400">مدير النظام</p>
+            </div>
+            <button onclick="location.href='/profile'" class="text-gray-400 hover:text-white transition">
+                <i class="fas fa-edit text-sm"></i>
+            </button>
+        </div>
+    </div>
+    
+    <!-- قائمة التنقل الرئيسية -->
+    <nav class="py-6 px-3">
+        
+        <div class="space-y-1.5">
+            
+            <!-- لوحة التحكم -->
+            <a href="/dashboard" 
+               class="group sidebar-link flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 
+                      {% if active_page == 'dashboard' %}bg-emerald-500/20 text-emerald-400 border-r-4 border-emerald-400{% else %}text-gray-300 hover:bg-white/10 hover:text-white{% endif %}">
+                <i class="fas fa-tachometer-alt text-xl"></i>
+                <span class="font-medium">لوحة التحكم</span>
+                {% if active_page == 'dashboard' %}
+                <i class="fas fa-circle mr-auto text-emerald-400 text-xs"></i>
+                {% endif %}
+            </a>
+            
+            <!-- المنتجات -->
+            <div class="sidebar-group">
+                <button onclick="toggleSubmenu('products-submenu')" 
+                        class="group w-full flex items-center justify-between gap-4 px-4 py-3 rounded-xl transition-all duration-200 text-gray-300 hover:bg-white/10 hover:text-white">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-boxes text-xl"></i>
+                        <span class="font-medium">المنتجات</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="products-count" class="text-xs bg-white/10 px-2 py-0.5 rounded-full hidden">0</span>
+                        <i class="fas fa-chevron-down text-xs transition-transform duration-200" id="products-chevron"></i>
+                    </div>
+                </button>
+                <div id="products-submenu" class="hidden mr-6 space-y-1 mt-2">
+                    <a href="/products" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-list text-emerald-400 w-5"></i>
+                        <span>قائمة المنتجات</span>
+                    </a>
+                    <a href="/products/add" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-plus-circle text-emerald-400 w-5"></i>
+                        <span>إضافة منتج جديد</span>
+                    </a>
+                    <a href="/products/categories" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-tags text-emerald-400 w-5"></i>
+                        <span>التصنيفات</span>
+                    </a>
+                    <a href="/products/low-stock" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-amber-500/10 transition">
+                        <i class="fas fa-exclamation-triangle text-amber-400 w-5"></i>
+                        <span class="flex-1">منتجات منخفضة المخزون</span>
+                        <span id="low-stock-badge" class="text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full">0</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- المشتريات -->
+            <div class="sidebar-group">
+                <button onclick="toggleSubmenu('purchases-submenu')" 
+                        class="group w-full flex items-center justify-between gap-4 px-4 py-3 rounded-xl transition-all duration-200 text-gray-300 hover:bg-white/10 hover:text-white">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-shopping-cart text-xl"></i>
+                        <span class="font-medium">المشتريات</span>
+                    </div>
+                    <i class="fas fa-chevron-down text-xs transition-transform duration-200" id="purchases-chevron"></i>
+                </button>
+                <div id="purchases-submenu" class="hidden mr-6 space-y-1 mt-2">
+                    <a href="/purchase/invoices" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-file-invoice text-orange-400 w-5"></i>
+                        <span>فواتير الشراء</span>
+                    </a>
+                    <a href="/purchase/invoices/add" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-plus-circle text-orange-400 w-5"></i>
+                        <span>فاتورة شراء جديدة</span>
+                    </a>
+                    <a href="/purchase/returns" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-undo-alt text-orange-400 w-5"></i>
+                        <span>مرتجعات المشتريات</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- المبيعات -->
+            <div class="sidebar-group">
+                <button onclick="toggleSubmenu('sales-submenu')" 
+                        class="group w-full flex items-center justify-between gap-4 px-4 py-3 rounded-xl transition-all duration-200 text-gray-300 hover:bg-white/10 hover:text-white">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-chart-line text-xl"></i>
+                        <span class="font-medium">المبيعات</span>
+                    </div>
+                    <i class="fas fa-chevron-down text-xs transition-transform duration-200" id="sales-chevron"></i>
+                </button>
+                <div id="sales-submenu" class="hidden mr-6 space-y-1 mt-2">
+                    <a href="/sales/pos" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-emerald-500/10 transition">
+                        <i class="fas fa-cash-register text-emerald-400 w-5"></i>
+                        <span>نقطة البيع (POS)</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full mr-auto">جديد</span>
+                    </a>
+                    <a href="/sales/invoices" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-file-invoice-dollar text-blue-400 w-5"></i>
+                        <span>فواتير البيع</span>
+                    </a>
+                    <a href="/sales/returns" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-undo text-blue-400 w-5"></i>
+                        <span>مرتجعات المبيعات</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- المخزون -->
+            <div class="sidebar-group">
+                <button onclick="toggleSubmenu('inventory-submenu')" 
+                        class="group w-full flex items-center justify-between gap-4 px-4 py-3 rounded-xl transition-all duration-200 text-gray-300 hover:bg-white/10 hover:text-white">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-warehouse text-xl"></i>
+                        <span class="font-medium">المخزون</span>
+                    </div>
+                    <i class="fas fa-chevron-down text-xs transition-transform duration-200" id="inventory-chevron"></i>
+                </button>
+                <div id="inventory-submenu" class="hidden mr-6 space-y-1 mt-2">
+                    <a href="/inventory/count" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-clipboard-list text-purple-400 w-5"></i>
+                        <span>جرد المخزون</span>
+                    </a>
+                    <a href="/inventory/movements" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-exchange-alt text-purple-400 w-5"></i>
+                        <span>حركات المخزون</span>
+                    </a>
+                    <a href="inventory/warehouses" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-building text-purple-400 w-5"></i>
+                        <span>المخازن</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- إدارة الأشخاص -->
+            <div class="sidebar-group">
+                <button onclick="toggleSubmenu('people-submenu')" 
+                        class="group w-full flex items-center justify-between gap-4 px-4 py-3 rounded-xl transition-all duration-200 text-gray-300 hover:bg-white/10 hover:text-white">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-users text-xl"></i>
+                        <span class="font-medium">إدارة الأشخاص</span>
+                    </div>
+                    <i class="fas fa-chevron-down text-xs transition-transform duration-200" id="people-chevron"></i>
+                </button>
+                <div id="people-submenu" class="hidden mr-6 space-y-1 mt-2">
+                  <a href="{{ url_for('customers.customers_page') }}" 
+                      class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm">                        <i class="fas fa-user-friends text-cyan-400 w-5"></i>
+                        <span>العملاء</span>
+                    </a>
+                    <!-- <a href="/suppliers/suppliers" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition"> -->
+                     <a href="{{ url_for('suppliers.suppliers_page') }}" 
+                class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm">
+                        <i class="fas fa-truck text-cyan-400 w-5"></i>
+                        <span>الموردين</span>
+                    </a>
+                    <a href="{{ url_for('employees.employees_page') }}" 
+                        class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm">                        <i class="fas fa-user-tie text-cyan-400 w-5"></i>
+                        <span>الموظفين</span>
+                    </a>
+                    <!-- <a href="/users" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-user-shield text-cyan-400 w-5"></i>
+                        <span>المستخدمين</span>
+                    </a> -->
+
+                <a href="{{ url_for('users.users_page') }}" 
+                class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm">
+                    <i class="fas fa-user-shield text-cyan-400 w-5"></i>
+                    <span>المستخدمين</span>
+                </a>
+              </div>
+            </div>
+            
+            <!-- الصندوق والبنوك -->
+            <div class="sidebar-group">
+                <button onclick="toggleSubmenu('bank-submenu')" 
+                        class="group w-full flex items-center justify-between gap-4 px-4 py-3 rounded-xl transition-all duration-200 text-gray-300 hover:bg-white/10 hover:text-white">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-money-bill-wave text-xl"></i>
+                        <span class="font-medium">الصندوق والبنوك</span>
+                    </div>
+                    <i class="fas fa-chevron-down text-xs transition-transform duration-200" id="bank-chevron"></i>
+                </button>
+                <div id="bank/submenu" class="hidden mr-6 space-y-1 mt-2">
+                    <a href="/bank/cash" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-green-500/10 transition">
+                        <i class="fas fa-cash-register text-green-400 w-5"></i>
+                        <span>الصندوق</span>
+                        <span id="cash-balance" class="text-xs text-green-400 mr-auto">0.00</span>
+                    </a>
+                    <a href="/bank/accounts" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-university text-blue-400 w-5"></i>
+                        <span>الحسابات البنكية</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- الحسابات والمالية -->
+            <div class="sidebar-group">
+                <button onclick="toggleSubmenu('accounting-submenu')" 
+                        class="group w-full flex items-center justify-between gap-4 px-4 py-3 rounded-xl transition-all duration-200 text-gray-300 hover:bg-white/10 hover:text-white">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-book text-xl"></i>
+                        <span class="font-medium">الحسابات والمالية</span>
+                    </div>
+                    <i class="fas fa-chevron-down text-xs transition-transform duration-200" id="accounting-chevron"></i>
+                </button>
+                <div id="accounting-submenu" class="hidden mr-6 space-y-1 mt-2">
+                    <a href="/accounting/chart-of-accounts" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-sitemap text-indigo-400 w-5"></i>
+                        <span>دليل الحسابات</span>
+                    </a>
+                    <a href="/accounting/journal-entries" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-edit text-indigo-400 w-5"></i>
+                        <span>القيود اليومية</span>
+                    </a>
+                    <a href="/accounting/reconciliation" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-balance-scale text-indigo-400 w-5"></i>
+                        <span>قيد تسوية</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- التقارير -->
+            <div class="sidebar-group">
+                <button onclick="toggleSubmenu('reports-submenu')" 
+                        class="group w-full flex items-center justify-between gap-4 px-4 py-3 rounded-xl transition-all duration-200 text-gray-300 hover:bg-white/10 hover:text-white">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-chart-pie text-xl"></i>
+                        <span class="font-medium">التقارير</span>
+                    </div>
+                    <i class="fas fa-chevron-down text-xs transition-transform duration-200" id="reports-chevron"></i>
+                </button>
+                <div id="reports-submenu" class="hidden mr-6 space-y-1 mt-2">
+                    <a href="/reports/inventory" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-boxes text-amber-400 w-5"></i>
+                        <span>تقرير المخزون</span>
+                    </a>
+                    <div class="mr-4 space-y-1">
+                        <p class="text-[10px] text-gray-500 px-4 py-1">التقارير المالية</p>
+                        <a href="/reports/trial-balance" class="flex items-center gap-3 px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                            <i class="fas fa-list-alt text-amber-400 w-5"></i>
+                            <span>ميزان المراجعة</span>
+                        </a>
+                        <a href="/reports/income-statement" class="flex items-center gap-3 px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                            <i class="fas fa-chart-line text-amber-400 w-5"></i>
+                            <span>قائمة الدخل</span>
+                        </a>
+                        <a href="/reports/balance-sheet" class="flex items-center gap-3 px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                            <i class="fas fa-chart-bar text-amber-400 w-5"></i>
+                            <span>المركز المالي</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- الإدارة -->
+            <div class="sidebar-group">
+                <button onclick="toggleSubmenu('admin-submenu')" 
+                        class="group w-full flex items-center justify-between gap-4 px-4 py-3 rounded-xl transition-all duration-200 text-gray-300 hover:bg-white/10 hover:text-white">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-crown text-xl text-yellow-400"></i>
+                        <span class="font-medium">الإدارة</span>
+                    </div>
+                    <i class="fas fa-chevron-down text-xs transition-transform duration-200" id="admin-chevron"></i>
+                </button>
+                <div id="admin-submenu" class="hidden mr-6 space-y-1 mt-2">
+                    <a href="/admin/fiscal-years" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-calendar-alt text-yellow-400 w-5"></i>
+                        <span>السنوات المالية</span>
+                    </a>
+                    <a href="/admin/system-settings" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-cog text-yellow-400 w-5"></i>
+                        <span>إعدادات النظام</span>
+                    </a>
+                    <a href="/admin/currencies" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        <i class="fas fa-dollar-sign text-yellow-400 w-5"></i>
+                        <span>العملات</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- معلومات الإصدار -->
+    <!-- <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-white/10 bg-black/20 backdrop-blur">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="w-1 h-1 bg-emerald-500 rounded-full animate-pulse"></div>
+                <p class="text-[10px] text-gray-400">متصل</p>
+            </div>
+            <div class="text-center">
+                <p class="text-[10px] text-gray-500">© 2024 القورمي للمحاسبة</p>
+                <p class="text-[9px] text-gray-600">الإصدار 2.0.0</p>
+            </div>
+            <button onclick="toggleCollapse()" class="text-gray-500 hover:text-white transition">
+                <i class="fas fa-chevron-double-right text-sm" id="collapse-icon"></i>
+            </button>
+        </div>
+    </div> -->
+</aside>
+
+<script>
+    function toggleSubmenu(submenuId) {
+        const submenu = document.getElementById(submenuId);
+        const chevron = document.getElementById(submenuId.replace('-submenu', '-chevron'));
+        
+        if (submenu.classList.contains('hidden')) {
+            submenu.classList.remove('hidden');
+            submenu.style.maxHeight = '500px';
+            if (chevron) chevron.style.transform = 'rotate(180deg)';
+        } else {
+            submenu.classList.add('hidden');
+            submenu.style.maxHeight = '0';
+            if (chevron) chevron.style.transform = 'rotate(0deg)';
+        }
+    }
+    
+    let isCollapsed = false;
+    
+    function toggleCollapse() {
+        const sidebar = document.getElementById('sidebar');
+        const collapseIcon = document.getElementById('collapse-icon');
+        
+        isCollapsed = !isCollapsed;
+        
+        if (isCollapsed) {
+            sidebar.classList.add('w-20');
+            sidebar.classList.remove('w-80');
+            collapseIcon.classList.remove('fa-chevron-double-right');
+            collapseIcon.classList.add('fa-chevron-double-left');
+            document.querySelectorAll('.sidebar-link span').forEach(span => {
+                if (!span.closest('.sidebar-group')?.querySelector('button')) {
+                    span.classList.add('hidden');
+                }
+            });
+        } else {
+            sidebar.classList.remove('w-20');
+            sidebar.classList.add('w-80');
+            collapseIcon.classList.remove('fa-chevron-double-left');
+            collapseIcon.classList.add('fa-chevron-double-right');
+            document.querySelectorAll('.sidebar-link span').forEach(span => {
+                span.classList.remove('hidden');
+            });
+        }
+        
+        localStorage.setItem('sidebar_collapsed', isCollapsed);
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        const savedState = localStorage.getItem('sidebar_collapsed') === 'true';
+        if (savedState) toggleCollapse();
+        
+        const currentPath = window.location.pathname;
+        
+        const submenus = {
+            'products-submenu': ['/products', '/categories', '/products/add', '/products/low-stock'],
+            'purchases-submenu': ['/purchase'],
+            'sales-submenu': ['/sales', '/pos'],
+            'inventory-submenu': ['/inventory', '/warehouses'],
+            'people-submenu': ['/customers', '/suppliers', '/employees', '/users'],
+            'bank-submenu': ['/cash', '/bank'],
+            'accounting-submenu': ['/chart', '/journal', '/reconciliation'],
+            'reports-submenu': ['/reports'],
+            'admin-submenu': ['/fiscal', '/settings', '/currencies']
+        };
+        
+        for (const [submenuId, paths] of Object.entries(submenus)) {
+            if (paths.some(path => currentPath.includes(path))) {
+                setTimeout(() => toggleSubmenu(submenuId), 100);
+            }
+        }
+    });
+</script>

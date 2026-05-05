@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}دليل الحسابات - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}sitemap{% endblock %}
+
+{% block page_title %}دليل الحسابات{% endblock %}
+
+{% block breadcrumb %}الحسابات والمالية / دليل الحسابات{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-sitemap text-indigo-500 ml-2"></i> دليل الحسابات</h2>
+        <button onclick="openAccountModal()" class="btn-gradient px-4 py-2 rounded-lg text-white flex items-center gap-2">
+            <i class="fas fa-plus-circle"></i> حساب جديد
+        </button>
+    </div>
+
+    <!-- إحصائيات -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">إجمالي الحسابات</p><p id="totalAccounts" class="text-2xl font-bold text-gray-800">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">أصول</p><p id="totalAssets" class="text-2xl font-bold text-blue-600">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">خصوم</p><p id="totalLiabilities" class="text-2xl font-bold text-red-600">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">إيرادات</p><p id="totalRevenues" class="text-2xl font-bold text-green-600">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">مصروفات</p><p id="totalExpenses" class="text-2xl font-bold text-orange-600">0</p></div>
+    </div>
+
+    <!-- شجرة الحسابات -->
+    <div id="accountsTree" class="space-y-1"></div>
+</div>
+
+<!-- مودال حساب -->
+<div id="accountModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
+            <h3 id="modalTitle" class="text-xl font-bold"><i class="fas fa-plus-circle text-indigo-500 ml-2"></i> إضافة حساب جديد</h3>
+            <button onclick="closeAccountModal()" class="text-gray-400"><i class="fas fa-times"></i></button>
+        </div>
+        <form id="accountForm" class="p-6 space-y-4">
+            <input type="hidden" id="accountId">
+            <div><label class="form-label">كود الحساب *</label><input type="text" id="accountCode" class="form-input" required placeholder="001-001"></div>
+            <div><label class="form-label">اسم الحساب *</label><input type="text" id="accountName" class="form-input" required placeholder="اسم الحساب"></div>
+            <div><label class="form-label">نوع الحساب *</label><select id="accountType" class="form-input" required><option value="asset">أصل</option><option value="liability">التزام</option><option value="equity">حقوق ملكية</option><option value="revenue">إيراد</option><option value="expense">مصروف</option></select></div>
+            <div><label class="form-label">الحساب الأب</label><select id="parentId" class="form-input"><option value="">-- لا يوجد --</option></select></div>
+            <div><label class="form-label">العملة</label><select id="currencyId" class="form-input"></select></div>
+            <div><label class="form-label">الرصيد الافتتاحي</label><input type="number" id="openingBalance" class="form-input" step="0.01" value="0"></div>
+            <div><label class="form-label">تاريخ الرصيد الافتتاحي</label><input type="date" id="openingBalanceDate" class="form-input"></div>
+            <div><label class="form-label">ملاحظات</label><textarea id="notes" rows="2" class="form-input"></textarea></div>
+            <div class="flex justify-end gap-3 pt-4"><button type="button" onclick="closeAccountModal()" class="px-4 py-2 border rounded-xl">إلغاء</button><button type="submit" class="btn-gradient px-4 py-2 rounded-xl">حفظ</button></div>
+        </form>
+    </div>
+</div>
+
+<script>
+let accountsTree = [], allAccounts = [], currencies = [];
+
+async function loadChartOfAccounts() {
+    try {
+        const res = await axios.get('/accounting/api/chart-of-accounts');
+        accountsTree = res.data;
+        renderAccountsTree();
+        
+        const flatRes = await axios.get('/accounting/api/chart-of-accounts/flat');
+        allAccounts = flatRes.data;
+        updateStats();
+        populateParentSelect();
+    } catch(e) { console.error(e); }
+}
+
+function renderAccountsTree() {
+    const container = document.getElementById('accountsTree');
+    if(accountsTree.length === 0) {
+        container.innerHTML = '<div class="text-center py-8 text-gray-400">لا توجد حسابات</div>';
+        return;
+    }
+    container.innerHTML = accountsTree.map(account => renderAccountNode(account)).join('');
+}
+
+function renderAccountNode(account, level = 0) {
+    const margin = level * 20;
+    const hasChildren = account.children && account.children.length > 0;
+    const childrenHtml = hasChildren ? account.children.map(child => renderAccountNode(child, level + 1)).join('') : '';
+    
+    const typeColors = {
+        'asset': 'text-blue-600',
+        'liability': 'text-red-600',
+        'equity': 'text-purple-600',
+        'revenue': 'text-green-600',
+        'expense': 'text-orange-600'
+    };
+    
+    return `
+        <div class="border-b border-gray-100">
+            <div class="flex items-center justify-between py-2 hover:bg-gray-50 transition" style="margin-right: ${margin}px">
+                <div class="flex items-center gap-3 flex-1">
+                    ${hasChildren ? `<button onclick="toggleChildren(${account.id})" class="text-gray-400 hover:text-gray-600"><i id="toggle-icon-${account.id}" class="fas fa-chevron-down text-xs"></i></button>` : '<div class="w-4"></div>'}
+                    <i class="fas ${getAccountIcon(account.account_type)} ${typeColors[account.account_type]} w-5"></i>
+                    <div>
+                        <span class="font-mono text-sm text-gray-500 ml-2">${account.account_code}</span>
+                        <span class="font-semibold text-gray-800">${account.account_name}</span>
+                        <p class="text-xs text-gray-400">${account.account_type_text}</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="text-sm font-semibold ${account.balance >= 0 ? 'text-green-600' : 'text-red-600'}">${formatCurrency(account.balance)}</span>
+                    <div class="flex gap-2">
+                        <button onclick="editAccount(${account.id})" class="text-blue-500"><i class="fas fa-edit"></i></button>
+                        <button onclick="deleteAccount(${account.id})" class="text-red-500"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            </div>
+            <div id="children-${account.id}" class="children-container">${childrenHtml}</div>
+        </div>
+    `;
+}
+
+function toggleChildren(accountId) {
+    const container = document.getElementById(`children-${accountId}`);
+    const icon = document.getElementById(`toggle-icon-${accountId}`);
+    if(container.style.display === 'none') {
+        container.style.display = 'block';
+        icon.classList.remove('fa-chevron-left');
+        icon.classList.add('fa-chevron-down');
+    } else {
+        container.style.display = 'none';
+        icon.classList.remove('fa-chevron-down');
+        icon.classList.add('fa-chevron-left');
+    }
+}
+
+function getAccountIcon(type) {
+    const icons = {
+        'asset': 'fa-coins',
+        'liability': 'fa-hand-holding-usd',
+        'equity': 'fa-chart-line',
+        'revenue': 'fa-chart-simple',
+        'expense': 'fa-receipt'
+    };
+    return icons[type] || 'fa-book';
+}
+
+function updateStats() {
+    document.getElementById('totalAccounts').textContent = allAccounts.length;
+    document.getElementById('totalAssets').textContent = allAccounts.filter(a => a.account_type === 'asset').length;
+    document.getElementById('totalLiabilities').textContent = allAccounts.filter(a => a.account_type === 'liability').length;
+    document.getElementById('totalRevenues').textContent = allAccounts.filter(a => a.account_type === 'revenue').length;
+    document.getElementById('totalExpenses').textContent = allAccounts.filter(a => a.account_type === 'expense').length;
+}
+
+function populateParentSelect() {
+    const select = document.getElementById('parentId');
+    select.innerHTML = '<option value="">-- لا يوجد (حساب رئيسي) --</option>' + 
+        allAccounts.map(a => `<option value="${a.id}">${a.account_code} - ${a.account_name}</option>`).join('');
+}
+
+async function loadCurrencies() {
+    try {
+        const res = await axios.get('/bank/api/currencies');
+        currencies = res.data;
+        const select = document.getElementById('currencyId');
+        select.innerHTML = currencies.map(c => `<option value="${c.id}">${c.code} - ${c.name}</option>`).join('');
+    } catch(e) {}
+}
+
+function openAccountModal() {
+    document.getElementById('accountForm').reset();
+    document.getElementById('accountId').value = '';
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-plus-circle text-indigo-500 ml-2"></i> إضافة حساب جديد';
+    document.getElementById('accountModal').style.display = 'flex';
+    document.getElementById('accountModal').classList.remove('hidden');
+}
+
+function closeAccountModal() {
+    document.getElementById('accountModal').style.display = 'none';
+    document.getElementById('accountModal').classList.add('hidden');
+}
+
+async function editAccount(id) {
+    const account = allAccounts.find(a => a.id === id);
+    if(!account) return;
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit text-indigo-500 ml-2"></i> تعديل الحساب';
+    document.getElementById('accountId').value = account.id;
+    document.getElementById('accountCode').value = account.account_code;
+    document.getElementById('accountName').value = account.account_name;
+    document.getElementById('accountType').value = account.account_type;
+    document.getElementById('parentId').value = account.parent_id || '';
+    document.getElementById('currencyId').value = account.currency_id;
+    document.getElementById('openingBalance').value = account.opening_balance;
+    document.getElementById('openingBalanceDate').value = account.opening_balance_date;
+    document.getElementById('notes').value = account.notes || '';
+    openAccountModal();
+}
+
+document.getElementById('accountForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('accountId').value;
+    const data = {
+        account_code: document.getElementById('accountCode').value,
+        account_name: document.getElementById('accountName').value,
+        account_type: document.getElementById('accountType').value,
+        parent_id: document.getElementById('parentId').value || null,
+        currency_id: document.getElementById('currencyId').value,
+        opening_balance: parseFloat(document.getElementById('openingBalance').value),
+        opening_balance_date: document.getElementById('openingBalanceDate').value,
+        notes: document.getElementById('notes').value
+    };
+    if(!data.account_code || !data.account_name) { showError('يرجى إدخال الكود واسم الحساب'); return; }
+    showLoader();
+    try {
+        if(id) await axios.put(`/accounting/api/chart-of-accounts/${id}`, data);
+        else await axios.post('/accounting/api/chart-of-accounts', data);
+        showSuccess(id ? 'تم تحديث الحساب' : 'تم إضافة الحساب');
+        closeAccountModal();
+        await loadChartOfAccounts();
+    } catch(e) { showError(e.response?.data?.error || 'حدث خطأ'); }
+    hideLoader();
+});
+
+async function deleteAccount(id) {
+    if(!await confirmAction('حذف هذا الحساب؟')) return;
+    showLoader();
+    try { await axios.delete(`/accounting/api/chart-of-accounts/${id}`); showSuccess('تم الحذف'); await loadChartOfAccounts(); } catch(e) { showError(e.response?.data?.error || 'حدث خطأ'); }
+    hideLoader();
+}
+
+loadChartOfAccounts(); loadCurrencies();
+</script>
+{% endblock %}

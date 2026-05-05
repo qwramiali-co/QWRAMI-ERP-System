@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'تعديل عميل' if customer_id else 'إضافة عميل جديد' }} - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}user-friends{% endblock %}
+
+{% block page_title %}{{ 'تعديل عميل' if customer_id else 'إضافة عميل جديد' }}{% endblock %}
+
+{% block breadcrumb %}إدارة الأشخاص / {{ 'تعديل عميل' if customer_id else 'إضافة عميل' }}{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6 max-w-3xl mx-auto">
+    <form id="customerForm" class="space-y-5">
+        <input type="hidden" id="customerId" value="{{ customer_id if customer_id else '' }}">
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="form-label">كود العميل *</label>
+                <input type="text" id="customer_code" class="form-input" required placeholder="مثال: C001">
+            </div>
+            <div>
+                <label class="form-label">اسم العميل *</label>
+                <input type="text" id="name" class="form-input" required placeholder="الاسم الكامل">
+            </div>
+            <div>
+                <label class="form-label">شخص التواصل</label>
+                <input type="text" id="contact_person" class="form-input" placeholder="الشخص المسؤول">
+            </div>
+            <div>
+                <label class="form-label">الرقم الضريبي</label>
+                <input type="text" id="tax_number" class="form-input" placeholder="رقم السجل التجاري أو الضريبي">
+            </div>
+            <div>
+                <label class="form-label">رقم الهاتف</label>
+                <input type="tel" id="phone" class="form-input" placeholder="هاتف أرضي">
+            </div>
+            <div>
+                <label class="form-label">رقم الجوال</label>
+                <input type="tel" id="mobile" class="form-input" placeholder="05xxxxxxxx">
+            </div>
+            <div>
+                <label class="form-label">البريد الإلكتروني</label>
+                <input type="email" id="email" class="form-input" placeholder="example@domain.com">
+            </div>
+            <div>
+                <label class="form-label">الحد الائتماني</label>
+                <input type="number" id="credit_limit" class="form-input" value="0" step="0.01">
+            </div>
+            <div class="md:col-span-2">
+                <label class="form-label">العنوان</label>
+                <textarea id="address" rows="2" class="form-input" placeholder="العنوان الكامل"></textarea>
+            </div>
+            <div>
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" id="is_active" class="w-4 h-4 text-emerald-500 rounded" checked>
+                    <span class="text-gray-700">عميل نشط</span>
+                </label>
+            </div>
+        </div>
+        
+        <div class="flex justify-end gap-3 pt-4 border-t">
+            <a href="/customers" class="px-5 py-2 border rounded-xl text-gray-600 hover:bg-gray-50">إلغاء</a>
+            <button type="submit" class="btn-gradient px-6 py-2 rounded-xl"><i class="fas fa-save ml-2"></i> حفظ</button>
+        </div>
+    </form>
+</div>
+
+<script>
+const customerId = document.getElementById('customerId').value;
+
+if(customerId) {
+    axios.get(`/customers/api/${customerId}`).then(res => {
+        const c = res.data;
+        document.getElementById('customer_code').value = c.customer_code;
+        document.getElementById('name').value = c.name;
+        document.getElementById('contact_person').value = c.contact_person || '';
+        document.getElementById('tax_number').value = c.tax_number || '';
+        document.getElementById('phone').value = c.phone || '';
+        document.getElementById('mobile').value = c.mobile || '';
+        document.getElementById('email').value = c.email || '';
+        document.getElementById('address').value = c.address || '';
+        document.getElementById('credit_limit').value = c.credit_limit || 0;
+        document.getElementById('is_active').checked = c.is_active;
+    }).catch(e => showError('خطأ في تحميل البيانات'));
+}
+
+document.getElementById('customerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const data = {
+        customer_code: document.getElementById('customer_code').value,
+        name: document.getElementById('name').value,
+        contact_person: document.getElementById('contact_person').value,
+        tax_number: document.getElementById('tax_number').value,
+        phone: document.getElementById('phone').value,
+        mobile: document.getElementById('mobile').value,
+        email: document.getElementById('email').value,
+        address: document.getElementById('address').value,
+        credit_limit: parseFloat(document.getElementById('credit_limit').value),
+        is_active: document.getElementById('is_active').checked
+    };
+    
+    if(!data.customer_code || !data.name) {
+        showError('يرجى إدخال الكود واسم العميل');
+        return;
+    }
+    
+    showLoader();
+    try {
+        if(customerId) {
+            await axios.put(`/customers/api/${customerId}`, data);
+            showSuccess('تم تحديث العميل');
+        } else {
+            await axios.post('/customers/api/create', data);
+            showSuccess('تم إضافة العميل');
+        }
+        setTimeout(() => window.location.href = '/customers', 1500);
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+});
+</script>
+{% endblock %}

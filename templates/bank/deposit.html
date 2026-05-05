@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}إيداع نقدي - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}arrow-up{% endblock %}
+
+{% block page_title %}إيداع نقدي{% endblock %}
+
+{% block breadcrumb %}الصندوق / إيداع{% endblock %}
+
+{% block content %}
+
+<div class="max-w-md mx-auto">
+    <div class="bg-white rounded-2xl shadow-md p-6">
+        <div class="text-center mb-6">
+            <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <i class="fas fa-arrow-up text-green-500 text-3xl"></i>
+            </div>
+            <h2 class="text-xl font-bold text-gray-800">إيداع نقدي</h2>
+            <p class="text-gray-500 text-sm">أدخل المبلغ المراد إيداعه في الصندوق</p>
+        </div>
+        
+        <form id="depositForm" class="space-y-5">
+            <div>
+                <label class="form-label">المبلغ</label>
+                <div class="relative">
+                    <span class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400">ريال</span>
+                    <input type="number" id="amount" class="form-input pr-16" placeholder="0.00" step="0.01" required>
+                </div>
+            </div>
+            <div>
+                <label class="form-label">ملاحظات</label>
+                <textarea id="notes" rows="3" class="form-input" placeholder="سبب الإيداع..."></textarea>
+            </div>
+            <div class="flex gap-3">
+                <a href="/dashboard" class="flex-1 px-4 py-2 border rounded-xl text-center text-gray-600 hover:bg-gray-50">إلغاء</a>
+                <button type="submit" class="flex-1 bg-emerald-500 text-white py-2 rounded-xl hover:bg-emerald-600">
+                    <i class="fas fa-arrow-up ml-2"></i> تأكيد الإيداع
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.getElementById('depositForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const amount = parseFloat(document.getElementById('amount').value);
+    const notes = document.getElementById('notes').value;
+    
+    if(!amount || amount <= 0) {
+        showError('يرجى إدخال مبلغ صحيح');
+        return;
+    }
+    
+    showLoader();
+    try {
+        await axios.post('/bank/api/cash/deposit', { amount, notes });
+        showSuccess('تم الإيداع بنجاح');
+        setTimeout(() => window.location.href = '/dashboard', 1500);
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+});
+</script>
+{% endblock %}

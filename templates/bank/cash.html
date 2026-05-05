@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+
+{% block title %}الصندوق - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}cash-register{% endblock %}
+
+{% block page_title %}الصندوق{% endblock %}
+
+{% block breadcrumb %}الصندوق والبنوك / الصندوق{% endblock %}
+
+{% block content %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    
+    <!-- معلومات الصندوق الحالي -->
+    <div class="lg:col-span-1">
+        <div class="bg-white rounded-2xl shadow-md p-6 sticky top-6">
+            <div class="text-center mb-4">
+                <div class="w-20 h-20 bg-gradient-to-br from-emerald-500 to-green-600 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg">
+                    <i class="fas fa-cash-register text-white text-3xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-800">الصندوق</h3>
+                <p id="registerStatus" class="text-sm mt-1"><span class="status-badge status-pending"><i class="fas fa-clock"></i> مغلق</span></p>
+            </div>
+            
+            <div id="registerInfo" class="hidden">
+                <div class="bg-gray-50 rounded-xl p-4 mb-4">
+                    <div class="flex justify-between mb-2">
+                        <span class="text-gray-500">اسم الصندوق:</span>
+                        <span id="registerName" class="font-semibold">-</span>
+                    </div>
+                    <div class="flex justify-between mb-2">
+                        <span class="text-gray-500">الكود:</span>
+                        <span id="registerCode" class="font-semibold">-</span>
+                    </div>
+                    <div class="flex justify-between mb-2">
+                        <span class="text-gray-500">تاريخ الفتح:</span>
+                        <span id="registerOpenedAt" class="text-sm">-</span>
+                    </div>
+                    <div class="flex justify-between pt-2 border-t">
+                        <span class="text-gray-700 font-semibold">الرصيد الحالي:</span>
+                        <span id="currentBalance" class="text-2xl font-bold text-emerald-600">0.00</span>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="bg-green-50 rounded-xl p-3 text-center">
+                        <p class="text-gray-500 text-xs">إجمالي الإيداعات</p>
+                        <p id="totalIn" class="text-xl font-bold text-green-600">0</p>
+                    </div>
+                    <div class="bg-red-50 rounded-xl p-3 text-center">
+                        <p class="text-gray-500 text-xs">إجمالي السحوبات</p>
+                        <p id="totalOut" class="text-xl font-bold text-red-600">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="openRegisterForm" class="space-y-4">
+                <input type="text" id="registerNameInput" placeholder="اسم الصندوق" class="form-input">
+                <input type="number" id="openingBalance" placeholder="الرصيد الافتتاحي" class="form-input" step="0.01" value="0">
+                <textarea id="openNotes" placeholder="ملاحظات" rows="2" class="form-input"></textarea>
+                <button onclick="openRegister()" class="btn-gradient w-full py-3 rounded-xl">
+                    <i class="fas fa-unlock-alt ml-2"></i> فتح الصندوق
+                </button>
+            </div>
+            
+            <div id="closeRegisterSection" class="hidden space-y-4">
+                <div class="bg-yellow-50 rounded-xl p-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">المتوقع:</span>
+                        <span id="expectedBalance" class="font-semibold">0.00</span>
+                    </div>
+                    <div class="flex justify-between mt-2">
+                        <span class="text-gray-600">الفعلي:</span>
+                        <input type="number" id="actualBalance" class="w-32 p-1 border rounded text-left" step="0.01">
+                    </div>
+                    <div class="flex justify-between mt-2 pt-2 border-t">
+                        <span class="text-gray-600">الفرق:</span>
+                        <span id="difference" class="font-semibold">0.00</span>
+                    </div>
+                </div>
+                <button onclick="closeRegister()" class="bg-red-500 hover:bg-red-600 text-white w-full py-3 rounded-xl transition">
+                    <i class="fas fa-lock ml-2"></i> إغلاق الصندوق
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- حركات الصندوق -->
+    <div class="lg:col-span-2">
+        <div class="bg-white rounded-2xl shadow-md p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-exchange-alt text-emerald-500 ml-2"></i> حركات الصندوق</h3>
+                <button id="addMovementBtn" onclick="openMovementModal()" class="btn-gradient px-4 py-2 rounded-lg text-white text-sm flex items-center gap-2">
+                    <i class="fas fa-plus-circle"></i> حركة جديدة
+                </button>
+            </div>
+            
+            <!-- إحصائيات اليوم -->
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
+                <div class="bg-green-50 rounded-xl p-3 text-center">
+                    <p class="text-gray-500 text-xs">إيداعات اليوم</p>
+                    <p id="todayDeposits" class="text-xl font-bold text-green-600">0</p>
+                </div>
+                <div class="bg-red-50 rounded-xl p-3 text-center">
+                    <p class="text-gray-500 text-xs">سحوبات اليوم</p>
+                    <p id="todayWithdrawals" class="text-xl font-bold text-red-600">0</p>
+                </div>
+                <div class="bg-blue-50 rounded-xl p-3 text-center">
+                    <p class="text-gray-500 text-xs">صافي اليوم</p>
+                    <p id="todayNet" class="text-xl font-bold text-blue-600">0</p>
+                </div>
+            </div>
+            
+            <!-- جدول الحركات -->
+            <div class="overflow-x-auto max-h-96 overflow-y-auto">
+                <table class="data-table w-full">
+                    <thead class="sticky top-0 bg-white">
+                        <tr>
+                            <th>رقم الحركة</th>
+                            <th>النوع</th>
+                            <th>المبلغ</th>
+                            <th>طريقة الدفع</th>
+                            <th>المرجع</th>
+                            <th>التاريخ</th>
+                            <th>بواسطة</th>
+                        </tr>
+                    </thead>
+                    <tbody id="movementsTable">
+                        <tr><td colspan="7" class="text-center py-12 text-gray-400"><i class="fas fa-spinner fa-pulse"></i> جاري التحميل...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- مودال إضافة حركة -->
+<div id="movementModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md">
+        <div class="border-b p-5 flex justify-between items-center">
+            <h3 class="text-xl font-bold"><i class="fas fa-exchange-alt text-emerald-500 ml-2"></i> حركة صندوق جديدة</h3>
+            <button onclick="closeMovementModal()" class="text-gray-400"><i class="fas fa-times"></i></button>
+        </div>
+        <form id="movementForm" class="p-6 space-y-4">
+            <div>
+                <label class="form-label">نوع الحركة *</label>
+                <select id="movementType" class="form-input" required>
+                    <option value="in">إيداع (+) </option>
+                    <option value="out">سحب (-) </option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">المبلغ *</label>
+                <input type="number" id="movementAmount" class="form-input" required step="0.01" min="0.01">
+            </div>
+            <div>
+                <label class="form-label">طريقة الدفع</label>
+                <select id="paymentMethod" class="form-input">
+                    <option value="cash">نقدي</option>
+                    <option value="card">بطاقة</option>
+                    <option value="transfer">تحويل بنكي</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">المرجع</label>
+                <input type="text" id="referenceNumber" class="form-input" placeholder="رقم الإيصال / الفاتورة">
+            </div>
+            <div>
+                <label class="form-label">ملاحظات</label>
+                <textarea id="movementNotes" rows="2" class="form-input" placeholder="سبب الحركة"></textarea>
+            </div>
+            <div class="flex justify-end gap-3 pt-4">
+                <button type="button" onclick="closeMovementModal()" class="px-4 py-2 border rounded-xl">إلغاء</button>
+                <button type="submit" class="btn-gradient px-4 py-2 rounded-xl">تسجيل الحركة</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let activeRegister = null;
+let movements = [];
+let refreshInterval;
+
+// تحميل حالة الصندوق
+async function loadCashStatus() {
+    try {
+        const res = await axios.get('/bank/api/cash/register');
+        if(res.data.status === 'open') {
+            activeRegister = res.data;
+            document.getElementById('registerStatus').innerHTML = '<span class="status-badge status-paid"><i class="fas fa-check-circle"></i> مفتوح</span>';
+            document.getElementById('openRegisterForm').classList.add('hidden');
+            document.getElementById('registerInfo').classList.remove('hidden');
+            document.getElementById('closeRegisterSection').classList.remove('hidden');
+            document.getElementById('addMovementBtn').disabled = false;
+            document.getElementById('addMovementBtn').classList.remove('opacity-50');
+            
+            document.getElementById('registerName').textContent = activeRegister.name;
+            document.getElementById('registerCode').textContent = activeRegister.code;
+            document.getElementById('registerOpenedAt').textContent = formatDateTime(activeRegister.opened_at);
+            document.getElementById('currentBalance').textContent = formatCurrency(activeRegister.current_balance);
+            document.getElementById('totalIn').textContent = formatCurrency(activeRegister.total_in || 0);
+            document.getElementById('totalOut').textContent = formatCurrency(activeRegister.total_out || 0);
+            
+            // تحديث رصيد الإغلاق المتوقع
+            document.getElementById('expectedBalance').textContent = formatCurrency(activeRegister.current_balance);
+        } else {
+            document.getElementById('registerStatus').innerHTML = '<span class="status-badge status-pending"><i class="fas fa-clock"></i> مغلق</span>';
+            document.getElementById('openRegisterForm').classList.remove('hidden');
+            document.getElementById('registerInfo').classList.add('hidden');
+            document.getElementById('closeRegisterSection').classList.add('hidden');
+            document.getElementById('addMovementBtn').disabled = true;
+            document.getElementById('addMovementBtn').classList.add('opacity-50');
+        }
+    } catch(e) { console.error(e); }
+}
+
+// فتح الصندوق
+async function openRegister() {
+    const name = document.getElementById('registerNameInput').value;
+    const openingBalance = parseFloat(document.getElementById('openingBalance').value);
+    const notes = document.getElementById('openNotes').value;
+    
+    if(!name) { showError('يرجى إدخال اسم الصندوق'); return; }
+    
+    showLoader();
+    try {
+        await axios.post('/bank/api/cash/register/open', {
+            name: name,
+            opening_balance: openingBalance,
+            notes: notes
+        });
+        showSuccess('تم فتح الصندوق بنجاح');
+        await loadCashStatus();
+        await loadMovements();
+        await loadStats();
+    } catch(e) { showError(e.response?.data?.error || 'حدث خطأ'); }
+    hideLoader();
+}
+
+// إغلاق الصندوق
+async function closeRegister() {
+    const actualBalance = parseFloat(document.getElementById('actualBalance').value);
+    if(isNaN(actualBalance)) {
+        showError('يرجى إدخال الرصيد الفعلي');
+        return;
+    }
+    
+    const confirmed = await confirmAction('إغلاق الصندوق؟ سيتم إنهاء الجلسة الحالية.', 'إغلاق الصندوق');
+    if(!confirmed) return;
+    
+    showLoader();
+    try {
+        await axios.post(`/bank/api/cash/register/${activeRegister.id}/close`, {
+            expected_close_balance: actualBalance
+        });
+        showSuccess('تم إغلاق الصندوق');
+        await loadCashStatus();
+    } catch(e) { showError(e.response?.data?.error || 'حدث خطأ'); }
+    hideLoader();
+}
+
+// تحميل حركات الصندوق
+async function loadMovements() {
+    try {
+        const res = await axios.get('/bank/api/cash/movements');
+        movements = res.data;
+        renderMovementsTable();
+    } catch(e) { console.error(e); }
+}
+
+function renderMovementsTable() {
+    const tbody = document.getElementById('movementsTable');
+    if(movements.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-gray-400">لا توجد حركات</td</tr>';
+        return;
+    }
+    tbody.innerHTML = movements.map(m => `
+        <tr class="hover:bg-gray-50">
+            <td class="text-sm">${m.movement_number}</td>
+            <td><span class="px-2 py-1 rounded-full text-xs ${m.movement_type === 'in' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${m.movement_type_text}</span></td>
+            <td class="font-semibold ${m.movement_type === 'in' ? 'text-green-600' : 'text-red-600'}">${m.movement_type === 'in' ? '+' : '-'}${formatCurrency(m.amount)}</td>
+            <td class="text-sm">${m.payment_method === 'cash' ? 'نقدي' : m.payment_method === 'card' ? 'بطاقة' : 'تحويل'}</td>
+            <td class="text-sm text-gray-500">${m.reference_number || '-'}</td>
+            <td class="text-sm">${formatDateTime(m.created_at)}</td>
+            <td class="text-sm text-gray-500">${m.creator_name || '-'}</td>
+        </tr>
+    `).join('');
+}
+
+// تحميل الإحصائيات
+async function loadStats() {
+    try {
+        const res = await axios.get('/bank/api/cash/stats');
+        document.getElementById('todayDeposits').textContent = formatCurrency(res.data.today_deposits);
+        document.getElementById('todayWithdrawals').textContent = formatCurrency(res.data.today_withdrawals);
+        document.getElementById('todayNet').textContent = formatCurrency(res.data.today_net);
+    } catch(e) {}
+}
+
+// إضافة حركة
+async function addMovement() {
+    const movementType = document.getElementById('movementType').value;
+    const amount = parseFloat(document.getElementById('movementAmount').value);
+    const paymentMethod = document.getElementById('paymentMethod').value;
+    const referenceNumber = document.getElementById('referenceNumber').value;
+    const notes = document.getElementById('movementNotes').value;
+    
+    if(!amount || amount <= 0) { showError('يرجى إدخال مبلغ صحيح'); return; }
+    
+    showLoader();
+    try {
+        await axios.post('/bank/api/cash/movements', {
+            movement_type: movementType,
+            amount: amount,
+            payment_method: paymentMethod,
+            reference_number: referenceNumber,
+            notes: notes
+        });
+        showSuccess('تم تسجيل الحركة');
+        closeMovementModal();
+        await loadCashStatus();
+        await loadMovements();
+        await loadStats();
+    } catch(e) { showError(e.response?.data?.error || 'حدث خطأ'); }
+    hideLoader();
+}
+
+// تحديث الفرق في الرصيد
+document.getElementById('actualBalance').addEventListener('input', function() {
+    const expected = activeRegister ? activeRegister.current_balance : 0;
+    const actual = parseFloat(this.value) || 0;
+    const diff = actual - expected;
+    const diffSpan = document.getElementById('difference');
+    diffSpan.textContent = formatCurrency(diff);
+    diffSpan.className = `font-semibold ${diff >= 0 ? 'text-green-600' : 'text-red-600'}`;
+});
+
+function openMovementModal() {
+    if(!activeRegister) { showError('لا يوجد صندوق مفتوح'); return; }
+    document.getElementById('movementForm').reset();
+    document.getElementById('movementModal').style.display = 'flex';
+    document.getElementById('movementModal').classList.remove('hidden');
+}
+
+function closeMovementModal() {
+    document.getElementById('movementModal').style.display = 'none';
+    document.getElementById('movementModal').classList.add('hidden');
+}
+
+document.getElementById('movementForm').addEventListener('submit', (e) => { e.preventDefault(); addMovement(); });
+
+// تحديث تلقائي
+function startAutoRefresh() {
+    if(refreshInterval) clearInterval(refreshInterval);
+    refreshInterval = setInterval(() => {
+        if(activeRegister) {
+            loadCashStatus();
+            loadMovements();
+            loadStats();
+        }
+    }, 30000);
+}
+
+loadCashStatus();
+loadMovements();
+loadStats();
+startAutoRefresh();
+window.addEventListener('beforeunload', () => { if(refreshInterval) clearInterval(refreshInterval); });
+</script>
+{% endblock %}

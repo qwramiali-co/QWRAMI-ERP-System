@@ -1,0 +1,503 @@
+<!-- ===================================================== -->
+<!-- products.html - صفحة إدارة المنتجات -->
+<!-- ===================================================== -->
+
+{% extends "base.html" %}
+
+{% block title %}المنتجات - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}box-seam{% endblock %}
+
+{% block page_title %}المنتجات{% endblock %}
+
+{% block breadcrumb %}المنتجات / قائمة المنتجات{% endblock %}
+
+{% block content %}
+
+<!-- أزرار الإجراءات -->
+<div class="flex flex-wrap justify-between items-center gap-4 mb-6 animate-fade-in-up">
+    <div class="flex gap-3">
+        <button onclick="openProductModal()" 
+                class="btn-gradient bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-md hover:shadow-lg transition">
+            <i class="bi bi-plus-circle"></i>
+            <span>منتج جديد</span>
+        </button>
+        <button onclick="exportProducts()" 
+                class="bg-white border border-gray-200 text-gray-700 px-5 py-2.5 rounded-xl flex items-center gap-2 hover:bg-gray-50 transition">
+            <i class="bi bi-download"></i>
+            <span>تصدير Excel</span>
+        </button>
+    </div>
+    
+    <div class="relative">
+        <i class="bi bi-search absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+        <input type="text" id="searchProducts" placeholder="بحث عن منتج..." 
+               class="pr-10 pl-4 py-2.5 border border-gray-200 rounded-xl w-64 focus:outline-none focus:border-emerald-400 transition">
+    </div>
+</div>
+
+<!-- إحصائيات سريعة -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-xs">إجمالي المنتجات</p>
+                <p id="stat-total" class="text-2xl font-bold text-gray-800">0</p>
+            </div>
+            <i class="bi bi-box-seam text-emerald-500 text-2xl"></i>
+        </div>
+    </div>
+    <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-xs">قيمة المخزون</p>
+                <p id="stat-value" class="text-2xl font-bold text-gray-800">0</p>
+            </div>
+            <i class="bi bi-currency-exchange text-blue-500 text-2xl"></i>
+        </div>
+    </div>
+    <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-xs">منتجات منخفضة</p>
+                <p id="stat-low" class="text-2xl font-bold text-amber-500">0</p>
+            </div>
+            <i class="bi bi-exclamation-triangle text-amber-500 text-2xl"></i>
+        </div>
+    </div>
+    <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-xs">التصنيفات</p>
+                <p id="stat-cats" class="text-2xl font-bold text-gray-800">0</p>
+            </div>
+            <i class="bi bi-tags text-purple-500 text-2xl"></i>
+        </div>
+    </div>
+</div>
+
+<!-- جدول المنتجات -->
+<div class="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden animate-fade-in-up" style="animation-delay: 0.1s">
+    <div class="overflow-x-auto">
+        <table class="data-table w-full">
+            <thead>
+                <tr>
+                    <th class="text-right"><input type="checkbox" id="selectAll" class="rounded"></th>
+                    <th class="text-right">#</th>
+                    <th class="text-right">المنتج</th>
+                    <th class="text-right">الرمز</th>
+                    <th class="text-right">التصنيف</th>
+                    <th class="text-right">سعر الشراء</th>
+                    <th class="text-right">سعر البيع</th>
+                    <th class="text-right">المخزون</th>
+                    <th class="text-right">الحالة</th>
+                    <th class="text-right">الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="productsTableBody">
+                <tr>
+                    <td colspan="10" class="text-center py-12 text-gray-400">
+                        <i class="bi bi-arrow-repeat spin text-3xl"></i>
+                        <p class="mt-2">جاري تحميل المنتجات...</p>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- ترقيم الصفحات -->
+    <div class="px-6 py-4 border-t border-gray-100 flex justify-between items-center">
+        <p class="text-sm text-gray-500" id="paginationInfo">عرض 0 من 0 منتج</p>
+        <div class="flex gap-2" id="paginationButtons"></div>
+    </div>
+</div>
+
+<!-- مودال إضافة/تعديل منتج -->
+<div id="productModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-fade-in-up">
+        <div class="sticky top-0 bg-white border-b border-gray-100 p-5 flex justify-between items-center">
+            <h3 class="text-xl font-bold text-gray-800" id="modalTitle">
+                <i class="bi bi-plus-circle text-emerald-500 ml-2"></i>
+                إضافة منتج جديد
+            </h3>
+            <button onclick="closeProductModal()" class="text-gray-400 hover:text-gray-600 transition">
+                <i class="bi bi-x-lg text-xl"></i>
+            </button>
+        </div>
+        
+        <form id="productForm" class="p-6 space-y-5">
+            <input type="hidden" id="productId">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label class="form-label">اسم المنتج <span class="text-red-500">*</span></label>
+                    <input type="text" id="productName" class="form-input" required placeholder="أدخل اسم المنتج">
+                </div>
+                <div>
+                    <label class="form-label">كود المنتج <span class="text-red-500">*</span></label>
+                    <input type="text" id="productCode" class="form-input" required placeholder="مثال: P001">
+                </div>
+                <div>
+                    <label class="form-label">الباركود</label>
+                    <input type="text" id="productBarcode" class="form-input" placeholder="باركود المنتج">
+                </div>
+                <div>
+                    <label class="form-label">التصنيف</label>
+                    <select id="productCategory" class="form-input">
+                        <option value="">اختر التصنيف</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">وحدة القياس</label>
+                    <select id="productUnit" class="form-input">
+                        <option value="قطعة">قطعة</option>
+                        <option value="كجم">كجم</option>
+                        <option value="لتر">لتر</option>
+                        <option value="متر">متر</option>
+                        <option value="علبة">علبة</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">نسبة الضريبة (%)</label>
+                    <input type="number" id="productTax" class="form-input" value="15" step="0.01">
+                </div>
+                <div>
+                    <label class="form-label">سعر الشراء</label>
+                    <input type="number" id="productPurchasePrice" class="form-input" value="0" step="0.01">
+                </div>
+                <div>
+                    <label class="form-label">سعر البيع</label>
+                    <input type="number" id="productSellingPrice" class="form-input" value="0" step="0.01">
+                </div>
+                <div>
+                    <label class="form-label">سعر الجملة</label>
+                    <input type="number" id="productWholesalePrice" class="form-input" value="0" step="0.01">
+                </div>
+                <div>
+                    <label class="form-label">الحد الأدنى للمخزون</label>
+                    <input type="number" id="productMinStock" class="form-input" value="5">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="form-label">وصف المنتج</label>
+                    <textarea id="productDescription" rows="3" class="form-input" placeholder="وصف المنتج..."></textarea>
+                </div>
+            </div>
+            
+            <div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                <button type="button" onclick="closeProductModal()" class="px-5 py-2 border border-gray-200 rounded-xl text-gray-600 hover:bg-gray-50 transition">
+                    إلغاء
+                </button>
+                <button type="submit" class="btn-gradient px-6 py-2 rounded-xl flex items-center gap-2">
+                    <i class="bi bi-check-lg"></i>
+                    <span>حفظ المنتج</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- مودال حذف -->
+<div id="deleteModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 text-center">
+        <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="bi bi-trash3 text-red-500 text-3xl"></i>
+        </div>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">حذف المنتج</h3>
+        <p class="text-gray-500 mb-6">هل أنت متأكد من حذف هذا المنتج؟ لا يمكن التراجع عن هذا الإجراء.</p>
+        <div class="flex gap-3">
+            <button onclick="closeDeleteModal()" class="flex-1 px-4 py-2 border border-gray-200 rounded-xl text-gray-600 hover:bg-gray-50 transition">
+                إلغاء
+            </button>
+            <button id="confirmDeleteBtn" class="flex-1 px-4 py-2 bg-red-500 text-white rounded-xl hover:bg-red-600 transition">
+                حذف
+            </button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentPage = 1;
+    let totalPages = 1;
+    let products = [];
+    let deleteProductId = null;
+    
+    // تحميل المنتجات
+    async function loadProducts() {
+        try {
+            const response = await axios.get('/api/products');
+            products = response.data;
+            
+            // تحديث الإحصائيات
+            document.getElementById('stat-total').textContent = products.length;
+            const lowStock = products.filter(p => p.current_stock <= p.min_stock).length;
+            document.getElementById('stat-low').textContent = lowStock;
+            
+            const totalValue = products.reduce((sum, p) => sum + (p.current_stock * p.selling_price), 0);
+            document.getElementById('stat-value').textContent = formatCurrency(totalValue);
+            
+            renderProductsTable();
+        } catch (error) {
+            console.error('خطأ:', error);
+            showError('حدث خطأ في تحميل المنتجات');
+        }
+    }
+    
+    // عرض جدول المنتجات
+    function renderProductsTable() {
+        const tbody = document.getElementById('productsTableBody');
+        const searchTerm = document.getElementById('searchProducts').value.toLowerCase();
+        
+        let filtered = products.filter(p => 
+            p.name.toLowerCase().includes(searchTerm) || 
+            p.product_code.toLowerCase().includes(searchTerm)
+        );
+        
+        totalPages = Math.ceil(filtered.length / 10);
+        const start = (currentPage - 1) * 10;
+        const end = start + 10;
+        const pageProducts = filtered.slice(start, end);
+        
+        if (pageProducts.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="10" class="text-center py-12 text-gray-400"><i class="bi bi-inbox text-4xl"></i><p class="mt-2">لا توجد منتجات</p></td></tr>`;
+            return;
+        }
+        
+        tbody.innerHTML = pageProducts.map((p, idx) => `
+            <tr class="hover:bg-gray-50 transition">
+                <td class="py-3"><input type="checkbox" class="product-checkbox rounded" data-id="${p.id}"></td>
+                <td class="py-3">${start + idx + 1}</td>
+                <td class="py-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-emerald-100 to-teal-100 rounded-xl flex items-center justify-center">
+                            <i class="bi bi-box-seam text-emerald-600"></i>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-gray-800">${escapeHtml(p.name)}</p>
+                            <p class="text-xs text-gray-500">${escapeHtml(p.description || '')}</p>
+                        </div>
+                    </div>
+                </td>
+                <td class="py-3 text-gray-600">${p.product_code}</td>
+                <td class="py-3"><span class="px-2 py-1 bg-gray-100 rounded-lg text-xs">${p.category || '-'}</span></td>
+                <td class="py-3 text-gray-600">${formatCurrency(p.purchase_price)}</td>
+                <td class="py-3 font-semibold text-emerald-600">${formatCurrency(p.selling_price)}</td>
+                <td class="py-3">
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold ${p.current_stock <= p.min_stock ? 'text-red-600' : 'text-gray-700'}">${p.current_stock}</span>
+                        ${p.current_stock <= p.min_stock ? '<i class="bi bi-exclamation-triangle-fill text-amber-500" title="مخزون منخفض"></i>' : ''}
+                    </div>
+                </td>
+                <td class="py-3">
+                    ${p.is_active ? 
+                        '<span class="status-badge status-paid"><i class="bi bi-check-circle-fill"></i> نشط</span>' : 
+                        '<span class="status-badge status-pending"><i class="bi bi-hourglass-split"></i> غير نشط</span>'}
+                </td>
+                <td class="py-3">
+                    <div class="flex gap-2">
+                        <button onclick="editProduct(${p.id})" class="text-blue-500 hover:text-blue-700 transition" title="تعديل">
+                            <i class="bi bi-pencil-square"></i>
+                        </button>
+                        <button onclick="openDeleteModal(${p.id})" class="text-red-500 hover:text-red-700 transition" title="حذف">
+                            <i class="bi bi-trash3"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+        
+        updatePagination(filtered.length);
+    }
+    
+    // تحديث الترقيم
+    function updatePagination(total) {
+        const info = document.getElementById('paginationInfo');
+        info.textContent = `عرض ${((currentPage-1)*10)+1}-${Math.min(currentPage*10, total)} من ${total} منتج`;
+        
+        const container = document.getElementById('paginationButtons');
+        if (totalPages <= 1) {
+            container.innerHTML = '';
+            return;
+        }
+        
+        let buttons = '';
+        if (currentPage > 1) {
+            buttons += `<button onclick="changePage(${currentPage-1})" class="px-3 py-1 border border-gray-200 rounded-lg hover:bg-gray-50">« السابق</button>`;
+        }
+        for (let i = Math.max(1, currentPage-2); i <= Math.min(totalPages, currentPage+2); i++) {
+            buttons += `<button onclick="changePage(${i})" class="px-3 py-1 rounded-lg ${i === currentPage ? 'bg-emerald-500 text-white' : 'border border-gray-200 hover:bg-gray-50'}">${i}</button>`;
+        }
+        if (currentPage < totalPages) {
+            buttons += `<button onclick="changePage(${currentPage+1})" class="px-3 py-1 border border-gray-200 rounded-lg hover:bg-gray-50">التالي »</button>`;
+        }
+        container.innerHTML = buttons;
+    }
+    
+    function changePage(page) {
+        currentPage = page;
+        renderProductsTable();
+    }
+    
+    // تحميل التصنيفات
+    async function loadCategories() {
+        try {
+            const response = await axios.get('/api/categories');
+            const select = document.getElementById('productCategory');
+            select.innerHTML = '<option value="">اختر التصنيف</option>' + 
+                response.data.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            document.getElementById('stat-cats').textContent = response.data.length;
+        } catch (error) {
+            console.error('خطأ:', error);
+        }
+    }
+    
+    // فتح مودال الإضافة
+    function openProductModal() {
+        document.getElementById('modalTitle').innerHTML = '<i class="bi bi-plus-circle text-emerald-500 ml-2"></i> إضافة منتج جديد';
+        document.getElementById('productForm').reset();
+        document.getElementById('productId').value = '';
+        document.getElementById('productModal').classList.remove('hidden');
+        document.getElementById('productModal').style.display = 'flex';
+    }
+    
+    // تعديل منتج
+    async function editProduct(id) {
+        const product = products.find(p => p.id === id);
+        if (!product) return;
+        
+        document.getElementById('modalTitle').innerHTML = '<i class="bi bi-pencil-square text-emerald-500 ml-2"></i> تعديل المنتج';
+        document.getElementById('productId').value = product.id;
+        document.getElementById('productName').value = product.name;
+        document.getElementById('productCode').value = product.product_code;
+        document.getElementById('productBarcode').value = product.barcode || '';
+        document.getElementById('productCategory').value = product.category_id || '';
+        document.getElementById('productUnit').value = product.unit || 'قطعة';
+        document.getElementById('productTax').value = product.tax_rate || 15;
+        document.getElementById('productPurchasePrice').value = product.purchase_price;
+        document.getElementById('productSellingPrice').value = product.selling_price;
+        document.getElementById('productWholesalePrice').value = product.wholesale_price || 0;
+        document.getElementById('productMinStock').value = product.min_stock;
+        document.getElementById('productDescription').value = product.description || '';
+        
+        document.getElementById('productModal').classList.remove('hidden');
+        document.getElementById('productModal').style.display = 'flex';
+    }
+    
+    function closeProductModal() {
+        document.getElementById('productModal').classList.add('hidden');
+        document.getElementById('productModal').style.display = 'none';
+    }
+    
+    // حفظ المنتج
+    document.getElementById('productForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const id = document.getElementById('productId').value;
+        const data = {
+            product_code: document.getElementById('productCode').value,
+            name: document.getElementById('productName').value,
+            barcode: document.getElementById('productBarcode').value,
+            category_id: document.getElementById('productCategory').value || null,
+            unit: document.getElementById('productUnit').value,
+            tax_rate: parseFloat(document.getElementById('productTax').value),
+            purchase_price: parseFloat(document.getElementById('productPurchasePrice').value),
+            selling_price: parseFloat(document.getElementById('productSellingPrice').value),
+            wholesale_price: parseFloat(document.getElementById('productWholesalePrice').value),
+            min_stock: parseInt(document.getElementById('productMinStock').value),
+            description: document.getElementById('productDescription').value
+        };
+        
+        showLoader();
+        try {
+            if (id) {
+                await axios.put(`/api/products/${id}`, data);
+                showSuccess('تم تحديث المنتج بنجاح');
+            } else {
+                await axios.post('/api/products', data);
+                showSuccess('تم إضافة المنتج بنجاح');
+            }
+            closeProductModal();
+            await loadProducts();
+        } catch (error) {
+            showError(error.response?.data?.error || 'حدث خطأ');
+        } finally {
+            hideLoader();
+        }
+    });
+    
+    // حذف منتج
+    function openDeleteModal(id) {
+        deleteProductId = id;
+        document.getElementById('deleteModal').classList.remove('hidden');
+        document.getElementById('deleteModal').style.display = 'flex';
+    }
+    
+    function closeDeleteModal() {
+        deleteProductId = null;
+        document.getElementById('deleteModal').classList.add('hidden');
+        document.getElementById('deleteModal').style.display = 'none';
+    }
+    
+    document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+        if (!deleteProductId) return;
+        
+        const confirmed = await confirmAction('هل أنت متأكد من حذف هذا المنتج؟', 'تأكيد الحذف');
+        if (!confirmed) return;
+        
+        showLoader();
+        try {
+            await axios.delete(`/api/products/${deleteProductId}`);
+            showSuccess('تم حذف المنتج بنجاح');
+            closeDeleteModal();
+            await loadProducts();
+        } catch (error) {
+            showError(error.response?.data?.error || 'حدث خطأ في الحذف');
+        } finally {
+            hideLoader();
+        }
+    });
+    
+    // بحث
+    document.getElementById('searchProducts').addEventListener('input', () => {
+        currentPage = 1;
+        renderProductsTable();
+    });
+    
+    // تحديد الكل
+    document.getElementById('selectAll').addEventListener('change', (e) => {
+        document.querySelectorAll('.product-checkbox').forEach(cb => cb.checked = e.target.checked);
+    });
+    
+    // تصدير
+    function exportProducts() {
+        let csv = 'الاسم,الرمز,التصنيف,سعر الشراء,سعر البيع,المخزون,الحالة\n';
+        products.forEach(p => {
+            csv += `"${p.name}",${p.product_code},${p.category || '-'},${p.purchase_price},${p.selling_price},${p.current_stock},${p.is_active ? 'نشط' : 'غير نشط'}\n`;
+        });
+        const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'products.csv';
+        link.click();
+        showSuccess('تم تصدير المنتجات بنجاح');
+    }
+    
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    // تهيئة الصفحة
+    document.addEventListener('DOMContentLoaded', () => {
+        loadProducts();
+        loadCategories();
+    });
+</script>
+{% endblock %}

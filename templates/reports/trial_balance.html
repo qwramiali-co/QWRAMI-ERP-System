@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}ميزان المراجعة - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}list-alt{% endblock %}
+
+{% block page_title %}ميزان المراجعة{% endblock %}
+
+{% block breadcrumb %}التقارير / ميزان المراجعة{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    
+    <!-- فلتر التاريخ -->
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+        <div class="flex gap-3">
+            <div>
+                <label class="text-sm text-gray-600">تاريخ حتى</label>
+                <input type="date" id="asOfDate" class="form-input py-2 w-40">
+            </div>
+            <div class="flex items-end">
+                <button onclick="loadReport()" class="btn-gradient px-6 py-2 rounded-lg">
+                    <i class="fas fa-search ml-2"></i> عرض
+                </button>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="printReport()" class="bg-white border border-gray-300 px-4 py-2 rounded-lg">
+                <i class="fas fa-print ml-2"></i> طباعة
+            </button>
+            <button onclick="exportReport()" class="bg-white border border-gray-300 px-4 py-2 rounded-lg">
+                <i class="fas fa-download ml-2"></i> تصدير
+            </button>
+        </div>
+    </div>
+
+    <!-- ملخص -->
+    <div class="bg-gray-50 rounded-xl p-4 mb-6">
+        <div class="flex justify-between items-center">
+            <div>
+                <p class="text-gray-500 text-sm">ميزان المراجعة</p>
+                <p class="text-lg font-bold text-gray-800" id="reportDate">-</p>
+            </div>
+            <div class="text-center">
+                <p class="text-gray-500 text-sm">إجمالي الأرصدة المدينة</p>
+                <p id="totalDebit" class="text-2xl font-bold text-emerald-600">0.00</p>
+            </div>
+            <div class="text-center">
+                <p class="text-gray-500 text-sm">إجمالي الأرصدة الدائنة</p>
+                <p id="totalCredit" class="text-2xl font-bold text-red-600">0.00</p>
+            </div>
+            <div class="text-center px-4 py-2 rounded-lg ${isBalanced ? 'bg-green-100' : 'bg-red-100'}">
+                <p class="text-sm" id="balanceStatus">-</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- جدول ميزان المراجعة -->
+    <div class="overflow-x-auto">
+        <table class="data-table w-full" id="trialBalanceTable">
+            <thead>
+                <tr>
+                    <th>كود الحساب</th>
+                    <th>اسم الحساب</th>
+                    <th>نوع الحساب</th>
+                    <th>رصيد أول المدة</th>
+                    <th>حركة الفترة</th>
+                    <th>رصيد مدين</th>
+                    <th>رصيد دائن</th>
+                </tr>
+            </thead>
+            <tbody id="accountsTable">
+                <tr><td colspan="7" class="text-center py-12 text-gray-400">
+                    <i class="fas fa-spinner fa-pulse text-2xl"></i>
+                    <p class="mt-2">جاري التحميل...</p>
+                </td
+            </tbody>
+            <tfoot class="bg-gray-50 font-bold">
+                <tr>
+                    <td colspan="5" class="text-left">الإجمالي</td>
+                    <td id="footerDebit" class="text-emerald-600">0.00</td>
+                    <td id="footerCredit" class="text-red-600">0.00</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<script>
+let trialBalanceData = null;
+
+function loadReport() {
+    const asOfDate = document.getElementById('asOfDate').value || new Date().toISOString().split('T')[0];
+    document.getElementById('reportDate').textContent = `كما في ${formatDate(asOfDate)}`;
+    
+    axios.get(`/reports/api/trial-balance?as_of_date=${asOfDate}`)
+        .then(res => {
+            trialBalanceData = res.data;
+            renderTable();
+            updateSummary();
+        })
+        .catch(e => {
+            console.error(e);
+            showError('حدث خطأ في تحميل التقرير');
+        });
+}
+
+function renderTable() {
+    const tbody = document.getElementById('accountsTable');
+    const accounts = trialBalanceData?.accounts || [];
+    
+    if(accounts.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-12 text-gray-400">لا توجد حسابات</td<tr>';
+        return;
+    }
+    
+    tbody.innerHTML = accounts.map(acc => `
+        <tr class="hover:bg-gray-50">
+            <td class="font-mono text-sm">${acc.account_code}</td>
+            <td>${acc.account_name}</td>
+            <td>${acc.account_type_text}</td>
+            <td class="text-left">${formatCurrency(acc.opening_balance)}</td>
+            <td class="text-left ${acc.period_movement >= 0 ? 'text-emerald-600' : 'text-red-600'}">${formatCurrency(acc.period_movement)}</td>
+            <td class="text-left text-emerald-600">${formatCurrency(acc.debit_balance)}</td>
+            <td class="text-left text-red-600">${formatCurrency(acc.credit_balance)}</td>
+        </tr>
+    `).join('');
+    
+    document.getElementById('footerDebit').textContent = formatCurrency(trialBalanceData.summary.total_debit_balance);
+    document.getElementById('footerCredit').textContent = formatCurrency(trialBalanceData.summary.total_credit_balance);
+}
+
+function updateSummary() {
+    if(!trialBalanceData) return;
+    document.getElementById('totalDebit').textContent = formatCurrency(trialBalanceData.summary.total_debit_balance);
+    document.getElementById('totalCredit').textContent = formatCurrency(trialBalanceData.summary.total_credit_balance);
+    
+    const isBalanced = trialBalanceData.summary.is_balanced;
+    const statusDiv = document.querySelector('#balanceStatus').parentElement;
+    if(isBalanced) {
+        statusDiv.className = 'text-center px-4 py-2 rounded-lg bg-green-100';
+        document.getElementById('balanceStatus').innerHTML = '<i class="fas fa-check-circle text-green-600"></i> متوازن';
+    } else {
+        statusDiv.className = 'text-center px-4 py-2 rounded-lg bg-red-100';
+        document.getElementById('balanceStatus').innerHTML = '<i class="fas fa-exclamation-circle text-red-600"></i> غير متوازن';
+    }
+}
+
+function printReport() {
+    const printContent = document.querySelector('.bg-white.rounded-2xl').cloneNode(true);
+    const originalTitle = document.title;
+    document.title = 'ميزان المراجعة';
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <html dir="rtl"><head><title>ميزان المراجعة</title>
+        <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2/dist/tailwind.min.css" rel="stylesheet">
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+        <style>body { padding: 20px; font-family: 'Cairo', sans-serif; } @media print { button { display: none; } }</style>
+        </head><body>${printContent.outerHTML}</body></html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+    document.title = originalTitle;
+}
+
+function exportReport() {
+    if(!trialBalanceData || !trialBalanceData.accounts.length) {
+        showError('لا توجد بيانات للتصدير');
+        return;
+    }
+    
+    let csv = 'كود الحساب,اسم الحساب,نوع الحساب,رصيد أول المدة,حركة الفترة,رصيد مدين,رصيد دائن\n';
+    trialBalanceData.accounts.forEach(acc => {
+        csv += `"${acc.account_code}","${acc.account_name}","${acc.account_type_text}",${acc.opening_balance},${acc.period_movement},${acc.debit_balance},${acc.credit_balance}\n`;
+    });
+    csv += `\n"","","","","","${trialBalanceData.summary.total_debit_balance}","${trialBalanceData.summary.total_credit_balance}"\n`;
+    
+    const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `trial_balance_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    showSuccess('تم تصدير التقرير');
+}
+
+// تعيين تاريخ اليوم
+document.getElementById('asOfDate').value = new Date().toISOString().split('T')[0];
+loadReport();
+</script>
+{% endblock %}

@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}القورمي للمحاسبة - ALQWRAMI Accounting{% endblock %}</title>
+    
+    <!-- Bootstrap Icons (الأيقونات المطلوبة) -->
+    <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"> -->
+    <link rel="stylesheet" href="{{url_for('static', filename='css/icons/bootstrap-icons/bootstrap-icons.css')}}">
+      <link rel="stylesheet" href="/static/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="{{url_for('static', filename='css/icons/bootstrap-icons/bootstrap-icons.css')}}">
+    <!-- Font Awesome 6 (أيقونات) -->
+    <!-- Google Fonts (دعم اللغة العربية) -->
+    <!-- <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"> -->
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome-free/css/all.css') }}">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js (للرسوم البيانية) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Axios -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+            <script src="/static/js/bootstrap.bundle.min.js"></script>
+
+    <style>
+        * {
+            font-family: 'Cairo', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+            font-family: 'Cairo', 'Arial', sans-serif;
+            font-size: 22px;
+        }
+        
+        /* تأثيرات متقدمة للقوائم */
+        .sidebar-link {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .sidebar-group button:hover {
+            padding-right: 1.25rem;
+        }
+        
+        /* أنيميشن للقوائم الفرعية */
+        #products-submenu, #purchases-submenu, #sales-submenu, 
+        #inventory-submenu, #people-submenu, #bank-submenu,
+        #accounting-submenu, #reports-submenu, #admin-submenu {
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        
+        /* بطاقات متحركة */
+        .stat-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #10b981, #059669);
+            transform: translateX(-100%);
+            transition: transform 0.5s ease;
+        }
+        
+        .stat-card:hover::before {
+            transform: translateX(0);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 25px 30px -12px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* شاشة تحميل جميلة */
+        .loader {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #e2e8f0;
+            border-top: 3px solid #10b981;
+            border-radius: 50%;
+            animation: spin 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* تنسيق الجداول العصري */
+        .data-table {
+            border-collapse: separate;
+            border-spacing: 0;
+            width: 100%;
+        }
+        
+        .data-table th {
+            background: #f8fafc;
+            padding: 14px 16px;
+            font-weight: 600;
+            color: #1e293b;
+            border-bottom: 2px solid #e2e8f0;
+            font-size: 0.85rem;
+        }
+        
+        .data-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        
+        .data-table tr:hover td {
+            background-color: #f8fafc;
+        }
+        
+        /* أزرار محسّنة */
+        .btn-gradient {
+            background: linear-gradient(135deg, #10b981, #059669);
+            border: none;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -5px rgba(16, 185, 129, 0.4);
+        }
+        
+        /* نماذج جميلة */
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            transition: all 0.2s;
+            outline: none;
+            background: white;
+        }
+        
+        .form-input:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+        
+        /* مؤشرات الحالة */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .status-paid {
+            background: #dcfce7;
+            color: #166534;
+        }
+        
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .status-cancelled {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        /* تنسيق الإشعارات */
+        .notification-item {
+            transition: all 0.2s;
+        }
+        
+        .notification-item:hover {
+            background: #f1f5f9;
+            transform: translateX(-4px);
+        }
+        
+        /* الوضع المظلم */
+        .dark-mode {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f1f5f9;
+        }
+        
+        .dark-mode .stat-card {
+            background: #1e293b;
+            border-color: #334155;
+        }
+        
+        .dark-mode .stat-card .text-gray-800,
+        .dark-mode .stat-card .text-gray-700 {
+            color: #f1f5f9;
+        }
+        
+        .dark-mode .form-input {
+            background: #1e293b;
+            border-color: #334155;
+            color: #f1f5f9;
+        }
+        
+        .dark-mode .data-table th {
+            background: #0f172a;
+            color: #e2e8f0;
+            border-color: #334155;
+        }
+        
+        .dark-mode .data-table td {
+            border-color: #334155;
+        }
+        
+        .dark-mode .data-table tr:hover td {
+            background: #1e293b;
+        }
+        
+        /* تأثيرات إضافية */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .animate-fade-in-up {
+            animation: fadeInUp 0.5s ease forwards;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-gray-50">
+    
+    <!-- شاشة تحميل أنيقة -->
+    <div id="loader-overlay" class="fixed inset-0 bg-white/95 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="text-center">
+            <div class="loader mx-auto mb-4"></div>
+            <div class="mt-4">
+                <div class="w-48 h-1 bg-gray-200 rounded-full overflow-hidden mx-auto">
+                    <div class="w-1/2 h-full bg-emerald-500 rounded-full animate-pulse"></div>
+                </div>
+                <p class="text-gray-500 mt-3 text-sm">جاري تحميل النظام...</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- تخطيط الصفحة الرئيسي -->
+    <div class="flex h-screen overflow-hidden">
+        
+        {% include 'sidebar.html' %}
+        
+        <!-- المحتوى الرئيسي -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            
+            <!-- شريط التنقل العلوي المحسّن -->
+            <header class="bg-white/80 backdrop-blur-md shadow-sm border-b border-gray-200/50 sticky top-0 z-30">
+                <div class="px-6 py-3 flex justify-between items-center">
+                    
+                    <!-- زر القائمة وزر العودة -->
+                    <div class="flex items-center gap-3">
+                        <button id="sidebar-toggle" class="lg:hidden text-gray-600 hover:text-emerald-600 transition p-2 rounded-lg hover:bg-gray-100">
+                            <i class="bi bi-list text-2xl"></i>
+                        </button>
+                        <button onclick="history.back()" class="text-gray-500 hover:text-gray-700 transition p-2 rounded-lg hover:bg-gray-100 hidden md:block">
+                            <i class="bi bi-arrow-right"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- عنوان الصفحة مع Breadcrumb -->
+                    <div class="text-right">
+                        <h1 class="text-lg font-bold text-gray-800">
+                            <i class="bi bi-{% block page_icon %}bi-speedometer2{% endblock %} ml-2 text-emerald-600"></i>
+                            {% block page_title %}لوحة التحكم{% endblock %}
+                        </h1>
+                        <div class="text-xs text-gray-400 mt-0.5" id="breadcrumb">
+                            الرئيسية / {% block breadcrumb %}لوحة التحكم{% endblock %}
+                        </div>
+                    </div>
+                    
+                    <!-- معلومات المستخدم والبحث -->
+                    <div class="flex items-center gap-4">
+                        
+                        <!-- شريط البحث السريع -->
+                        <div class="relative hidden md:block">
+                            <i class="bi bi-search absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm"></i>
+                            <input type="text" id="quick-search" placeholder="بحث..." 
+                                   class="w-64 pr-9 pl-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100">
+                        </div>
+                        
+                        <!-- زر الإشعارات -->
+                        <div class="relative">
+                            <button id="notifications-btn" class="relative text-gray-600 hover:text-emerald-600 transition p-2 rounded-lg hover:bg-gray-100">
+                                <i class="bi bi-bell text-xl"></i>
+                                <span id="notification-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center hidden">0</span>
+                            </button>
+                        </div>
+                        
+                        <!-- زر وضع Dark Mode -->
+                        <button id="dark-mode-toggle" class="text-gray-600 hover:text-emerald-600 transition p-2 rounded-lg hover:bg-gray-100">
+                            <i class="bi bi-moon-stars text-xl"></i>
+                        </button>
+                        
+                        <!-- قائمة المستخدم -->
+                        <div class="relative">
+                            <button id="user-menu-btn" class="flex items-center gap-3 focus:outline-none group">
+                                <div class="relative">
+                                    <div class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-full flex items-center justify-center text-white font-bold shadow-md">
+                                        <span id="user-initial">م</span>
+                                    </div>
+                                    <div class="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
+                                </div>
+                                <div class="text-right hidden sm:block">
+                                    <p id="user-name" class="text-sm font-semibold text-gray-800">مدير النظام</p>
+                                    <p id="user-role" class="text-[11px] text-gray-500"></p>
+                                </div>
+                                <i class="bi bi-chevron-down text-gray-400 text-sm group-hover:text-emerald-500 transition"></i>
+                            </button>
+                            
+                            <!-- القائمة المنسدلة -->
+                            <div id="user-dropdown" class="absolute left-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-gray-100 hidden z-50 overflow-hidden">
+                                <div class="p-4 bg-gradient-to-r from-emerald-50 to-teal-50">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-full flex items-center justify-center text-white text-xl font-bold shadow-md">
+                                            <span id="dropdown-initial">م</span>
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-gray-800" id="dropdown-user-name">مدير النظام</p>
+                                            <p class="text-sm text-gray-500" id="dropdown-user-email">admin@alqwrami.com</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="py-2">
+                                    <a href="/profile" class="flex items-center gap-3 px-4 py-2.5 text-gray-700 hover:bg-emerald-50 transition">
+                                        <i class="bi bi-person-circle text-emerald-500 w-5"></i>
+                                        <span>ملفي الشخصي</span>
+                                    </a>
+                                    <a href="/system-settings" class="flex items-center gap-3 px-4 py-2.5 text-gray-700 hover:bg-emerald-50 transition">
+                                        <i class="bi bi-gear text-emerald-500 w-5"></i>
+                                        <span>إعدادات النظام</span>
+                                    </a>
+                                    <a href="/help" class="flex items-center gap-3 px-4 py-2.5 text-gray-700 hover:bg-emerald-50 transition">
+                                        <i class="bi bi-question-circle text-emerald-500 w-5"></i>
+                                        <span>المساعدة والدعم</span>
+                                    </a>
+                                    <hr class="my-1">
+                                    <button onclick="logout()" class="w-full flex items-center gap-3 px-4 py-2.5 text-red-600 hover:bg-red-50 transition text-right">
+                                        <i class="bi bi-box-arrow-right text-red-500 w-5"></i>
+                                        <span>تسجيل الخروج</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- المحتوى القابل للتمرير -->
+            <main class="flex-1 overflow-y-auto p-6">
+                {% block content %}{% endblock %}
+            </main>
+            
+        </div>
+    </div>
+    
+    <!-- نافذة الإشعارات المنبثقة -->
+    <div id="notifications-panel" class="fixed left-4 top-20 w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 hidden z-50 overflow-hidden">
+        <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-gradient-to-r from-emerald-50 to-teal-50">
+            <h3 class="font-bold text-lg flex items-center gap-2">
+                <i class="bi bi-bell-fill text-emerald-600"></i>
+                <span>الإشعارات</span>
+            </h3>
+            <button id="close-notifications" class="text-gray-400 hover:text-gray-600 transition">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div id="notifications-list" class="max-h-96 overflow-y-auto divide-y divide-gray-100">
+            <div class="p-6 text-center text-gray-400">
+                <i class="bi bi-inbox text-3xl mb-2 block"></i>
+                <p class="text-sm">لا توجد إشعارات جديدة</p>
+            </div>
+        </div>
+        <div class="p-3 border-t border-gray-100 text-center bg-gray-50">
+            <button class="text-xs text-emerald-600 hover:text-emerald-700">عرض جميع الإشعارات</button>
+        </div>
+    </div>
+    
+    <script>
+        // =====================================================
+        // JavaScript العام للنظام
+        // =====================================================
+        
+        let notifications = [];
+        
+        function getToken() {
+            return localStorage.getItem('access_token');
+        }
+        
+        function setToken(token) {
+            localStorage.setItem('access_token', token);
+        }
+        
+        function removeToken() {
+            localStorage.removeItem('access_token');
+        }
+        
+        // إعدادات Axios
+        axios.interceptors.request.use(config => {
+            const token = getToken();
+            if (token) {
+                config.headers.Authorization = `Bearer ${token}`;
+            }
+            return config;
+        });
+        
+        axios.interceptors.response.use(
+            response => response,
+            error => {
+                if (error.response && error.response.status === 401) {
+                    removeToken();
+                    window.location.href = '/login';
+                }
+                return Promise.reject(error);
+            }
+        );
+        
+        function showLoader() {
+            document.getElementById('loader-overlay').classList.remove('hidden');
+        }
+        
+        function hideLoader() {
+            document.getElementById('loader-overlay').classList.add('hidden');
+        }
+        
+        function showSuccess(message) {
+            Swal.fire({
+                icon: 'success',
+                title: 'نجاح',
+                text: message,
+                background: '#fff',
+                confirmButtonColor: '#10b981',
+                timer: 3000,
+                timerProgressBar: true,
+                showConfirmButton: false
+            });
+        }
+        
+        function showError(message) {
+            Swal.fire({
+                icon: 'error',
+                title: 'خطأ',
+                text: message,
+                confirmButtonColor: '#ef4444'
+            });
+        }
+        
+        async function confirmAction(message, title = 'تأكيد') {
+            const result = await Swal.fire({
+                title: title,
+                text: message,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#10b981',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'نعم، تأكيد',
+                cancelButtonText: 'إلغاء',
+                background: '#fff'
+            });
+            return result.isConfirmed;
+        }
+        
+        function formatCurrency(amount) {
+            if (amount === undefined || amount === null) amount = 0;
+            return new Intl.NumberFormat('ar-SA', { 
+                style: 'currency', 
+                currency: 'YER',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(amount);
+        }
+        
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('ar-SA', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+        
+        function formatDateTime(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('ar-SA', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        async function logout() {
+            const confirmed = await confirmAction('هل أنت متأكد من رغبتك في تسجيل الخروج؟', 'تسجيل الخروج');
+            if (confirmed) {
+                showLoader();
+                try {
+                    await axios.post('/api/logout');
+                } catch (e) {}
+                removeToken();
+                window.location.href = '/login';
+            }
+        }
+        
+        async function loadCurrentUser() {
+            try {
+                const token = getToken();
+                if (!token) return null;
+                
+                const response = await axios.get('/api/me');
+                const user = response.data;
+                
+                const initials = document.querySelectorAll('#user-initial, #dropdown-initial');
+                initials.forEach(el => {
+                    el.textContent = user.full_name ? user.full_name.charAt(0) : 'م';
+                });
+                
+                document.getElementById('user-name').textContent = user.full_name;
+                document.getElementById('user-role').textContent = user.role;
+                document.getElementById('dropdown-user-name').textContent = user.full_name;
+                document.getElementById('dropdown-user-email').textContent = user.email;
+                
+                const sidebarName = document.getElementById('sidebar-user-name');
+                const sidebarRole = document.getElementById('sidebar-user-role');
+                if (sidebarName) sidebarName.textContent = `مرحباً، ${user.full_name}`;
+                if (sidebarRole) sidebarRole.textContent = user.role;
+                
+                return user;
+            } catch (error) {
+                console.error('خطأ في تحميل بيانات المستخدم:', error);
+                return null;
+            }
+        }
+        
+        function addNotification(title, message, type = 'info') {
+            notifications.unshift({
+                id: Date.now(),
+                title,
+                message,
+                type,
+                time: new Date(),
+                read: false
+            });
+            
+            updateNotificationBadge();
+            renderNotifications();
+        }
+        
+        function updateNotificationBadge() {
+            const badge = document.getElementById('notification-badge');
+            const unreadCount = notifications.filter(n => !n.read).length;
+            
+            if (unreadCount > 0) {
+                badge.textContent = unreadCount > 9 ? '9+' : unreadCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+        
+        function renderNotifications() {
+            const container = document.getElementById('notifications-list');
+            if (!container) return;
+            
+            if (notifications.length === 0) {
+                container.innerHTML = `
+                    <div class="p-8 text-center text-gray-400">
+                        <i class="bi bi-bell-slash text-4xl mb-3 block"></i>
+                        <p class="text-sm">لا توجد إشعارات جديدة</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = notifications.map(n => {
+                let icon, colorClass;
+                switch (n.type) {
+                    case 'success':
+                        icon = 'bi-check-circle-fill';
+                        colorClass = 'text-emerald-500';
+                        break;
+                    case 'error':
+                        icon = 'bi-exclamation-triangle-fill';
+                        colorClass = 'text-red-500';
+                        break;
+                    default:
+                        icon = 'bi-info-circle-fill';
+                        colorClass = 'text-blue-500';
+                }
+                
+                return `
+                    <div class="notification-item p-3 hover:bg-gray-50 cursor-pointer transition" onclick="markNotificationRead(${n.id})">
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+                                <i class="${icon} ${colorClass} text-sm"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="font-semibold text-sm text-gray-800">${n.title}</p>
+                                <p class="text-xs text-gray-500 mt-0.5">${n.message}</p>
+                                <p class="text-[10px] text-gray-400 mt-1">${formatDateTime(n.time)}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function checkAuth() {
+            const token = getToken();
+            if (!token && !window.location.pathname.includes('/login')) {
+                window.location.href = '/login';
+                return false;
+            }
+            return true;
+        }
+        
+        function initDarkMode() {
+            const darkMode = localStorage.getItem('dark_mode') === 'true';
+            const toggleBtn = document.getElementById('dark-mode-toggle');
+            const icon = toggleBtn.querySelector('i');
+            
+            if (darkMode) {
+                document.body.classList.add('dark-mode');
+                icon.className = 'bi-brightness-high-fill text-xl';
+            }
+            
+            toggleBtn.addEventListener('click', () => {
+                document.body.classList.toggle('dark-mode');
+                const isDark = document.body.classList.contains('dark-mode');
+                localStorage.setItem('dark_mode', isDark);
+                icon.className = isDark ? 'bi-brightness-high-fill text-xl' : 'bi-moon-stars text-xl';
+            });
+        }
+        
+        function initUserMenu() {
+            const btn = document.getElementById('user-menu-btn');
+            const dropdown = document.getElementById('user-dropdown');
+            
+            if (btn && dropdown) {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    dropdown.classList.toggle('hidden');
+                });
+                
+                document.addEventListener('click', (e) => {
+                    if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
+                        dropdown.classList.add('hidden');
+                    }
+                });
+            }
+        }
+        
+        function initNotifications() {
+            const btn = document.getElementById('notifications-btn');
+            const panel = document.getElementById('notifications-panel');
+            const closeBtn = document.getElementById('close-notifications');
+            
+            if (btn && panel && closeBtn) {
+                btn.addEventListener('click', () => {
+                    panel.classList.toggle('hidden');
+                    notifications.forEach(n => n.read = true);
+                    updateNotificationBadge();
+                });
+                
+                closeBtn.addEventListener('click', () => {
+                    panel.classList.add('hidden');
+                });
+                
+                document.addEventListener('click', (e) => {
+                    if (!btn.contains(e.target) && !panel.contains(e.target)) {
+                        panel.classList.add('hidden');
+                    }
+                });
+            }
+        }
+        
+        function initSidebarToggle() {
+            const toggleBtn = document.getElementById('sidebar-toggle');
+            const sidebar = document.getElementById('sidebar');
+            
+            if (toggleBtn && sidebar) {
+                toggleBtn.addEventListener('click', () => {
+                    sidebar.classList.toggle('-translate-x-full');
+                });
+            }
+        }
+        
+        function initQuickSearch() {
+            const searchInput = document.getElementById('quick-search');
+            if (searchInput) {
+                searchInput.addEventListener('keyup', (e) => {
+                    const query = e.target.value.toLowerCase();
+                    // يمكن إضافة وظيفة البحث هنا
+                    console.log('بحث عن:', query);
+                });
+            }
+        }
+        
+        // تهيئة الصفحة
+        document.addEventListener('DOMContentLoaded', () => {
+            if (checkAuth()) {
+                loadCurrentUser();
+            }
+            initDarkMode();
+            initUserMenu();
+            initNotifications();
+            initSidebarToggle();
+            initQuickSearch();
+        });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

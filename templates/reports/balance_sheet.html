@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}المركز المالي - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}chart-bar{% endblock %}
+
+{% block page_title %}المركز المالي{% endblock %}
+
+{% block breadcrumb %}التقارير / المركز المالي{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    
+    <!-- فلتر التاريخ -->
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+        <div class="flex gap-3">
+            <div>
+                <label class="text-sm text-gray-600">تاريخ</label>
+                <input type="date" id="asOfDate" class="form-input py-2 w-40">
+            </div>
+            <div class="flex items-end">
+                <button onclick="loadReport()" class="btn-gradient px-6 py-2 rounded-lg">
+                    <i class="fas fa-search ml-2"></i> عرض
+                </button>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="printReport()" class="bg-white border border-gray-300 px-4 py-2 rounded-lg">
+                <i class="fas fa-print ml-2"></i> طباعة
+            </button>
+            <button onclick="exportReport()" class="bg-white border border-gray-300 px-4 py-2 rounded-lg">
+                <i class="fas fa-download ml-2"></i> تصدير
+            </button>
+        </div>
+    </div>
+
+    <!-- عنوان التقرير -->
+    <div class="text-center mb-8">
+        <h2 class="text-2xl font-bold text-gray-800">المركز المالي</h2>
+        <p class="text-gray-500 mt-1" id="reportDate">-</p>
+        <p class="text-gray-400 text-sm mt-1">(الميزانية العمومية)</p>
+    </div>
+
+    <!-- المعادلة المحاسبية -->
+    <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 mb-8 text-center">
+        <p class="text-lg font-semibold text-gray-700">
+            الأصول = الخصوم + حقوق الملكية
+        </p>
+        <div class="flex justify-center gap-8 mt-2 text-sm">
+            <span id="totalAssetsCheck" class="text-blue-600 font-bold">0.00</span>
+            <span>=</span>
+            <span id="totalLiabilitiesCheck" class="text-red-600 font-bold">0.00</span>
+            <span>+</span>
+            <span id="totalEquityCheck" class="text-green-600 font-bold">0.00</span>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        
+        <!-- الأعمدة: الأصول -->
+        <div>
+            <h3 class="text-lg font-bold text-blue-600 border-b-2 border-blue-600 pb-2 mb-4">
+                <i class="fas fa-coins ml-2"></i> الأصول
+            </h3>
+            <div id="assetsList" class="space-y-1">
+                <div class="text-center py-8 text-gray-400">جاري التحميل...</div>
+            </div>
+            <div class="mt-4 pt-3 border-t-2 border-gray-200 font-bold flex justify-between">
+                <span>إجمالي الأصول</span>
+                <span id="totalAssets" class="text-blue-600 text-lg">0.00</span>
+            </div>
+        </div>
+
+        <!-- الأيمن: الخصوم وحقوق الملكية -->
+        <div class="space-y-6">
+            
+            <!-- الخصوم -->
+            <div>
+                <h3 class="text-lg font-bold text-red-600 border-b-2 border-red-600 pb-2 mb-4">
+                    <i class="fas fa-hand-holding-usd ml-2"></i> الخصوم
+                </h3>
+                <div id="liabilitiesList" class="space-y-1">
+                    <div class="text-center py-8 text-gray-400">جاري التحميل...</div>
+                </div>
+                <div class="mt-4 pt-3 border-t-2 border-gray-200 font-bold flex justify-between">
+                    <span>إجمالي الخصوم</span>
+                    <span id="totalLiabilities" class="text-red-600 text-lg">0.00</span>
+                </div>
+            </div>
+
+            <!-- حقوق الملكية -->
+            <div>
+                <h3 class="text-lg font-bold text-green-600 border-b-2 border-green-600 pb-2 mb-4">
+                    <i class="fas fa-chart-line ml-2"></i> حقوق الملكية
+                </h3>
+                <div id="equitiesList" class="space-y-1">
+                    <div class="text-center py-8 text-gray-400">جاري التحميل...</div>
+                </div>
+                <div class="mt-4 pt-3 border-t-2 border-gray-200 font-bold flex justify-between">
+                    <span>إجمالي حقوق الملكية</span>
+                    <span id="totalEquity" class="text-green-600 text-lg">0.00</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- صافي الربح/الخسارة -->
+    <div class="mt-8 pt-6 border-t-2 border-gray-200">
+        <div class="bg-gray-50 rounded-xl p-4 text-center">
+            <p class="text-gray-500">صافي الربح/الخسارة للفترة</p>
+            <p id="netIncome" class="text-2xl font-bold">0.00</p>
+            <p id="balanceStatus" class="text-sm mt-2">-</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let balanceSheetData = null;
+
+async function loadReport() {
+    const asOfDate = document.getElementById('asOfDate').value || new Date().toISOString().split('T')[0];
+    document.getElementById('reportDate').innerHTML = `<i class="fas fa-calendar-alt ml-1"></i> كما في ${formatDate(asOfDate)}`;
+    
+    showLoader();
+    try {
+        const res = await axios.get(`/reports/api/balance-sheet?as_of_date=${asOfDate}`);
+        balanceSheetData = res.data;
+        renderReport();
+    } catch(e) {
+        console.error(e);
+        showError('حدث خطأ في تحميل التقرير');
+    }
+    hideLoader();
+}
+
+function renderReport() {
+    if(!balanceSheetData) return;
+    
+    // عرض الأصول
+    const assetsDiv = document.getElementById('assetsList');
+    if(balanceSheetData.assets.length === 0) {
+        assetsDiv.innerHTML = '<div class="text-center py-4 text-gray-400">لا توجد أصول</div>';
+    } else {
+        assetsDiv.innerHTML = balanceSheetData.assets.map(asset => `
+            <div class="flex justify-between items-center py-2 border-b border-gray-100 hover:bg-gray-50 px-2 rounded">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-chart-simple text-blue-400 text-sm"></i>
+                    <span class="text-gray-700">${asset.account_name}</span>
+                    <span class="text-xs text-gray-400 font-mono">${asset.account_code}</span>
+                </div>
+                <span class="font-semibold text-blue-600">${formatCurrency(asset.balance)}</span>
+            </div>
+        `).join('');
+    }
+    document.getElementById('totalAssets').textContent = formatCurrency(balanceSheetData.total_assets);
+    
+    // عرض الخصوم
+    const liabilitiesDiv = document.getElementById('liabilitiesList');
+    if(balanceSheetData.liabilities.length === 0) {
+        liabilitiesDiv.innerHTML = '<div class="text-center py-4 text-gray-400">لا توجد خصوم</div>';
+    } else {
+        liabilitiesDiv.innerHTML = balanceSheetData.liabilities.map(liability => `
+            <div class="flex justify-between items-center py-2 border-b border-gray-100 hover:bg-gray-50 px-2 rounded">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-chart-simple text-red-400 text-sm"></i>
+                    <span class="text-gray-700">${liability.account_name}</span>
+                    <span class="text-xs text-gray-400 font-mono">${liability.account_code}</span>
+                </div>
+                <span class="font-semibold text-red-600">${formatCurrency(liability.balance)}</span>
+            </div>
+        `).join('');
+    }
+    document.getElementById('totalLiabilities').textContent = formatCurrency(balanceSheetData.total_liabilities);
+    
+    // عرض حقوق الملكية
+    const equitiesDiv = document.getElementById('equitiesList');
+    if(balanceSheetData.equities.length === 0) {
+        equitiesDiv.innerHTML = '<div class="text-center py-4 text-gray-400">لا توجد حقوق ملكية</div>';
+    } else {
+        equitiesDiv.innerHTML = balanceSheetData.equities.map(equity => `
+            <div class="flex justify-between items-center py-2 border-b border-gray-100 hover:bg-gray-50 px-2 rounded">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-chart-line text-green-400 text-sm"></i>
+                    <span class="text-gray-700">${equity.account_name}</span>
+                    <span class="text-xs text-gray-400 font-mono">${equity.account_code}</span>
+                </div>
+                <span class="font-semibold text-green-600">${formatCurrency(equity.balance)}</span>
+            </div>
+        `).join('');
+    }
+    document.getElementById('totalEquity').textContent = formatCurrency(balanceSheetData.total_equity);
+    
+    // صافي الربح/الخسارة
+    const netIncome = balanceSheetData.net_income;
+    document.getElementById('netIncome').textContent = formatCurrency(Math.abs(netIncome));
+    document.getElementById('netIncome').className = `text-2xl font-bold ${netIncome >= 0 ? 'text-emerald-600' : 'text-red-600'}`;
+    
+    // تحديث المعادلة المحاسبية
+    document.getElementById('totalAssetsCheck').textContent = formatCurrency(balanceSheetData.total_assets);
+    document.getElementById('totalLiabilitiesCheck').textContent = formatCurrency(balanceSheetData.total_liabilities);
+    document.getElementById('totalEquityCheck').textContent = formatCurrency(balanceSheetData.total_equity);
+    
+    // حالة التوازن
+    const isBalanced = balanceSheetData.is_balanced;
+    const balanceStatusDiv = document.getElementById('balanceStatus');
+    if(isBalanced) {
+        balanceStatusDiv.innerHTML = '<i class="fas fa-check-circle text-green-600 ml-1"></i> الميزانية متوازنة';
+        balanceStatusDiv.className = 'text-sm mt-2 text-green-600';
+    } else {
+        const diff = Math.abs(balanceSheetData.total_assets - (balanceSheetData.total_liabilities + balanceSheetData.total_equity));
+        balanceStatusDiv.innerHTML = `<i class="fas fa-exclamation-triangle text-red-600 ml-1"></i> الميزانية غير متوازنة - الفرق: ${formatCurrency(diff)}`;
+        balanceStatusDiv.className = 'text-sm mt-2 text-red-600';
+    }
+}
+
+function printReport() {
+    const printContent = document.querySelector('.bg-white.rounded-2xl').cloneNode(true);
+    const originalTitle = document.title;
+    document.title = 'المركز المالي';
+    
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html dir="rtl">
+        <head>
+            <meta charset="UTF-8">
+            <title>المركز المالي</title>
+            <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2/dist/tailwind.min.css" rel="stylesheet">
+            <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+            <style>
+                body { 
+                    padding: 20px; 
+                    font-family: 'Cairo', sans-serif; 
+                    background: white;
+                }
+                @media print {
+                    button { 
+                        display: none !important; 
+                    }
+                    .no-print {
+                        display: none !important;
+                    }
+                    .bg-white {
+                        background: white !important;
+                        box-shadow: none !important;
+                    }
+                }
+                .status-badge, .btn-gradient {
+                    display: none;
+                }
+            </style>
+        </head>
+        <body>
+            ${printContent.outerHTML}
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+    document.title = originalTitle;
+}
+
+function exportReport() {
+    if(!balanceSheetData) {
+        showError('لا توجد بيانات للتصدير');
+        return;
+    }
+    
+    let csv = 'المركز المالي (الميزانية العمومية)\n';
+    csv += `التاريخ: ${formatDate(document.getElementById('asOfDate').value || new Date())}\n\n`;
+    
+    csv += 'الأصول,\n';
+    csv += 'اسم الحساب,الرصيد\n';
+    balanceSheetData.assets.forEach(a => {
+        csv += `"${a.account_name}",${a.balance}\n`;
+    });
+    csv += `"إجمالي الأصول",${balanceSheetData.total_assets}\n\n`;
+    
+    csv += 'الخصوم,\n';
+    csv += 'اسم الحساب,الرصيد\n';
+    balanceSheetData.liabilities.forEach(l => {
+        csv += `"${l.account_name}",${l.balance}\n`;
+    });
+    csv += `"إجمالي الخصوم",${balanceSheetData.total_liabilities}\n\n`;
+    
+    csv += 'حقوق الملكية,\n';
+    csv += 'اسم الحساب,الرصيد\n';
+    balanceSheetData.equities.forEach(e => {
+        csv += `"${e.account_name}",${e.balance}\n`;
+    });
+    csv += `"إجمالي حقوق الملكية",${balanceSheetData.total_equity}\n\n`;
+    
+    csv += `"صافي الربح/الخسارة",${balanceSheetData.net_income}\n`;
+    csv += `"الفرق",${balanceSheetData.total_assets - (balanceSheetData.total_liabilities + balanceSheetData.total_equity)}\n`;
+    
+    const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `balance_sheet_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    showSuccess('تم تصدير التقرير');
+}
+
+// تعيين تاريخ اليوم
+document.getElementById('asOfDate').value = new Date().toISOString().split('T')[0];
+loadReport();
+</script>
+{% endblock %}

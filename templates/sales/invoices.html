@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}فواتير البيع - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}file-invoice-dollar{% endblock %}
+
+{% block page_title %}فواتير البيع{% endblock %}
+
+{% block breadcrumb %}المبيعات / فواتير البيع{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-file-invoice-dollar text-blue-500 ml-2"></i> قائمة فواتير البيع</h2>
+        <div class="flex gap-3">
+            <div class="relative">
+                <i class="fas fa-search absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                <input type="text" id="searchInput" placeholder="بحث..." class="pr-9 pl-4 py-2 border rounded-xl w-64 focus:outline-none focus:border-blue-400">
+            </div>
+            <a href="/sales/new" class="btn-gradient px-4 py-2 rounded-lg text-white flex items-center gap-2">
+                <i class="fas fa-plus-circle"></i> فاتورة جديدة
+            </a>
+        </div>
+    </div>
+    
+    <!-- إحصائيات سريعة -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">إجمالي الفواتير</p>
+            <p id="totalInvoices" class="text-xl font-bold text-gray-800">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">إجمالي المبيعات</p>
+            <p id="totalAmount" class="text-xl font-bold text-emerald-600">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">المدفوع</p>
+            <p id="totalPaid" class="text-xl font-bold text-blue-600">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">المتبقي</p>
+            <p id="totalRemaining" class="text-xl font-bold text-red-600">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">متوسط الفاتورة</p>
+            <p id="averageAmount" class="text-xl font-bold text-purple-600">0</p>
+        </div>
+    </div>
+    
+    <!-- جدول الفواتير -->
+    <div class="overflow-x-auto">
+        <table class="data-table w-full">
+            <thead>
+                <tr>
+                    <th>رقم الفاتورة</th>
+                    <th>العميل</th>
+                    <th>التاريخ</th>
+                    <th>الإجمالي</th>
+                    <th>المدفوع</th>
+                    <th>المتبقي</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="invoicesTable">
+                <tr><td colspan="8" class="text-center py-12 text-gray-400"><i class="fas fa-spinner fa-pulse text-2xl"></i><p class="mt-2">جاري التحميل...</p></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+let invoices = [];
+
+async function loadInvoices() {
+    try {
+        const res = await axios.get('/sales/api/invoices');
+        invoices = res.data;
+        renderTable();
+        updateStats();
+    } catch(e) {
+        console.error(e);
+        document.getElementById('invoicesTable').innerHTML = '<tr><td colspan="8" class="text-center py-8 text-red-500"><i class="fas fa-exclamation-circle"></i> خطأ في تحميل البيانات</td></tr>';
+    }
+}
+
+function renderTable() {
+    const tbody = document.getElementById('invoicesTable');
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    
+    let filtered = invoices.filter(i => 
+        i.invoice_number.toLowerCase().includes(searchTerm) || 
+        (i.customer_name && i.customer_name.toLowerCase().includes(searchTerm))
+    );
+    
+    if(filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-12 text-gray-400"><i class="fas fa-inbox text-4xl"></i><p class="mt-2">لا توجد فواتير</p></td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = filtered.map(inv => `
+        <tr class="hover:bg-gray-50 transition">
+            <td class="font-semibold">${inv.invoice_number}</td>
+            <td>${inv.customer_name || '<span class="text-gray-400">نقدي</span>'}</td>
+            <td>${formatDate(inv.invoice_date)}</td>
+            <td class="font-semibold text-emerald-600">${formatCurrency(inv.net_amount)}</td>
+            <td class="text-blue-600">${formatCurrency(inv.paid_amount)}</td>
+            <td class="text-red-600">${formatCurrency(inv.remaining_amount)}</td>
+            <td>${getStatusBadge(inv.status)}</td>
+            <td>
+                <div class="flex gap-2">
+                    <a href="/sales/invoices/view/${inv.id}" class="text-blue-500 hover:text-blue-700" title="عرض"><i class="fas fa-eye"></i></a>
+                    <a href="/sales/invoices/print/${inv.id}" target="_blank" class="text-gray-500 hover:text-gray-700" title="طباعة"><i class="fas fa-print"></i></a>
+                    <button onclick="deleteInvoice(${inv.id})" class="text-red-500 hover:text-red-700" title="حذف"><i class="fas fa-trash"></i></button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function getStatusBadge(status) {
+    const statusMap = {
+        'draft': '<span class="status-badge status-pending"><i class="fas fa-file"></i> مسودة</span>',
+        'confirmed': '<span class="status-badge" style="background:#dbeafe;color:#1e40af"><i class="fas fa-check-circle"></i> مؤكدة</span>',
+        'paid': '<span class="status-badge status-paid"><i class="fas fa-money-bill"></i> مدفوعة</span>',
+        'partially_paid': '<span class="status-badge" style="background:#fef3c7;color:#92400e"><i class="fas fa-hourglass-half"></i> مدفوعة جزئياً</span>',
+        'cancelled': '<span class="status-badge status-cancelled"><i class="fas fa-ban"></i> ملغية</span>'
+    };
+    return statusMap[status] || '<span class="status-badge status-pending">مسودة</span>';
+}
+
+function updateStats() {
+    const total = invoices.length;
+    const totalNet = invoices.reduce((sum, i) => sum + (i.net_amount || 0), 0);
+    const totalPaid = invoices.reduce((sum, i) => sum + (i.paid_amount || 0), 0);
+    const totalRemaining = invoices.reduce((sum, i) => sum + (i.remaining_amount || 0), 0);
+    const average = total > 0 ? totalNet / total : 0;
+    
+    document.getElementById('totalInvoices').textContent = total;
+    document.getElementById('totalAmount').textContent = formatCurrency(totalNet);
+    document.getElementById('totalPaid').textContent = formatCurrency(totalPaid);
+    document.getElementById('totalRemaining').textContent = formatCurrency(totalRemaining);
+    document.getElementById('averageAmount').textContent = formatCurrency(average);
+}
+
+async function deleteInvoice(id) {
+    const confirmed = await confirmAction('هل أنت متأكد من حذف هذه الفاتورة؟', 'حذف الفاتورة');
+    if(!confirmed) return;
+    showLoader();
+    try {
+        await axios.delete(`/sales/api/invoices/${id}`);
+        showSuccess('تم حذف الفاتورة');
+        loadInvoices();
+    } catch(e) { showError(e.response?.data?.error || 'حدث خطأ'); }
+    hideLoader();
+}
+
+document.getElementById('searchInput').addEventListener('input', renderTable);
+loadInvoices();
+</script>
+{% endblock %}

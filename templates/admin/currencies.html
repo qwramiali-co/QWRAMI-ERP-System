@@ -1,0 +1,380 @@
+{% extends "base.html" %}
+
+{% block title %}العملات - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}dollar-sign{% endblock %}
+
+{% block page_title %}العملات{% endblock %}
+
+{% block breadcrumb %}الإدارة / العملات{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <h2 class="text-xl font-bold text-gray-800">
+            <i class="fas fa-dollar-sign text-yellow-500 ml-2"></i> 
+            إدارة العملات
+        </h2>
+        <div class="flex gap-2">
+            <button onclick="updateExchangeRates()" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg text-gray-700 transition">
+                <i class="fas fa-sync-alt ml-2"></i> تحديث الأسعار
+            </button>
+            <button onclick="openCurrencyModal()" class="btn-gradient px-4 py-2 rounded-lg text-white flex items-center gap-2">
+                <i class="fas fa-plus-circle"></i> عملة جديدة
+            </button>
+        </div>
+    </div>
+
+    <!-- إحصائيات -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">إجمالي العملات</p>
+            <p id="totalCurrencies" class="text-2xl font-bold text-gray-800">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">عملات نشطة</p>
+            <p id="activeCurrencies" class="text-2xl font-bold text-green-600">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">العملة الأساسية</p>
+            <p id="baseCurrency" class="text-2xl font-bold text-blue-600">-</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">آخر تحديث</p>
+            <p id="lastUpdate" class="text-sm font-semibold text-gray-600">-</p>
+        </div>
+    </div>
+
+    <!-- جدول العملات -->
+    <div class="overflow-x-auto">
+        <table class="data-table w-full">
+            <thead>
+                <tr>
+                    <th>الرمز</th>
+                    <th>الاسم (عربي)</th>
+                    <th>الاسم (إنجليزي)</th>
+                    <th>الرمز</th>
+                    <th>سعر الصرف</th>
+                    <th>أساسية</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="currenciesTable">
+                <tr><td colspan="8" class="text-center py-12 text-gray-400">
+                    <i class="fas fa-spinner fa-pulse text-2xl"></i>
+                    <p class="mt-2">جاري التحميل...</p>
+                 </td
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- مودال إضافة/تعديل عملة -->
+<div id="currencyModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md">
+        <div class="border-b p-5 flex justify-between items-center">
+            <h3 class="text-xl font-bold" id="modalTitle">
+                <i class="fas fa-plus-circle text-yellow-500 ml-2"></i> إضافة عملة
+            </h3>
+            <button onclick="closeCurrencyModal()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <form id="currencyForm" class="p-6 space-y-4">
+            <input type="hidden" id="currencyId">
+            
+            <div>
+                <label class="form-label">رمز العملة *</label>
+                <input type="text" id="currencyCode" class="form-input" required placeholder="SAR, USD, AED" maxlength="3">
+            </div>
+            <div>
+                <label class="form-label">اسم العملة (عربي)</label>
+                <input type="text" id="currencyNameAr" class="form-input" placeholder="ريال سعودي">
+            </div>
+            <div>
+                <label class="form-label">اسم العملة (إنجليزي) *</label>
+                <input type="text" id="currencyNameEn" class="form-input" required placeholder="Saudi Riyal">
+            </div>
+            <div>
+                <label class="form-label">رمز العرض (عربي)</label>
+                <input type="text" id="currencySymbolAr" class="form-input" placeholder="ر.س">
+            </div>
+            <div>
+                <label class="form-label">رمز العرض (إنجليزي)</label>
+                <input type="text" id="currencySymbolEn" class="form-input" placeholder="SAR">
+            </div>
+            <div>
+                <label class="form-label">سعر الصرف (بالنسبة للعملة الأساسية)</label>
+                <input type="number" id="exchangeRate" class="form-input" step="0.000001" value="1.0">
+            </div>
+            <div>
+                <label class="form-label">عدد المنازل العشرية</label>
+                <select id="decimalPlaces" class="form-input">
+                    <option value="0">0</option>
+                    <option value="2" selected>2</option>
+                    <option value="3">3</option>
+                </select>
+            </div>
+            <div>
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" id="isBase" class="w-4 h-4 text-emerald-500 rounded">
+                    <span>عملة أساسية</span>
+                </label>
+            </div>
+            <div>
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" id="isActive" class="w-4 h-4 text-emerald-500 rounded" checked>
+                    <span>مفعلة</span>
+                </label>
+            </div>
+            
+            <div class="flex justify-end gap-3 pt-4 border-t">
+                <button type="button" onclick="closeCurrencyModal()" class="px-5 py-2 border rounded-xl text-gray-600 hover:bg-gray-50">
+                    إلغاء
+                </button>
+                <button type="submit" class="btn-gradient px-6 py-2 rounded-xl">
+                    <i class="fas fa-save ml-2"></i> حفظ
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- مودال تحديث أسعار الصرف -->
+<div id="ratesModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md">
+        <div class="border-b p-5 flex justify-between items-center">
+            <h3 class="text-xl font-bold"><i class="fas fa-sync-alt text-yellow-500 ml-2"></i> تحديث أسعار الصرف</h3>
+            <button onclick="closeRatesModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="ratesForm" class="p-6 space-y-4"></div>
+        <div class="border-t p-4 flex justify-end gap-3">
+            <button onclick="closeRatesModal()" class="px-4 py-2 border rounded-xl">إلغاء</button>
+            <button onclick="saveExchangeRates()" class="btn-gradient px-4 py-2 rounded-xl">حفظ الأسعار</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let currencies = [];
+
+function getAuthHeaders() {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/login';
+        return null;
+    }
+    return { 'Authorization': `Bearer ${token}` };
+}
+
+async function loadCurrencies() {
+    const headers = getAuthHeaders();
+    if (!headers) return;
+    
+    try {
+        const res = await axios.get('/admin/api/currencies', { headers });
+        currencies = res.data;
+        renderTable();
+        updateStats();
+    } catch(e) {
+        console.error(e);
+        if(e.response && e.response.status === 401) {
+            localStorage.removeItem('access_token');
+            window.location.href = '/login';
+        } else {
+            document.getElementById('currenciesTable').innerHTML = `
+                <tr><td colspan="8" class="text-center py-8 text-red-500">
+                    <i class="fas fa-exclamation-circle"></i> خطأ في تحميل البيانات
+                 </td
+            `;
+        }
+    }
+}
+
+function renderTable() {
+    const tbody = document.getElementById('currenciesTable');
+    
+    if(currencies.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-12 text-gray-400">لا توجد عملات</td>';
+        return;
+    }
+    
+    tbody.innerHTML = currencies.map(c => `
+        <tr class="hover:bg-gray-50 transition">
+            <td class="font-mono font-bold">${c.code}</td>
+            <td>${c.name_ar || '-'}</td>
+            <td>${c.name}</td>
+            <td><span class="text-lg">${c.symbol_ar || c.symbol || c.code}</span> (<span class="text-sm">${c.symbol || c.code}</span>)</td>
+            <td class="font-mono">${c.exchange_rate}</td>
+            <td>${c.is_base ? '<i class="fas fa-star text-yellow-500" title="عملة أساسية"></i>' : '-'}</td>
+            <td>${c.is_active ? '<span class="status-badge status-paid">نشطة</span>' : '<span class="status-badge status-pending">غير نشطة</span>'}</td>
+            <td>
+                <div class="flex gap-2">
+                    <button onclick="editCurrency(${c.id})" class="text-blue-500" title="تعديل"><i class="fas fa-edit"></i></button>
+                    <button onclick="deleteCurrency(${c.id})" class="text-red-500" title="حذف"><i class="fas fa-trash"></i></button>
+                </div>
+            </td>
+         </tr>
+    `).join('');
+}
+
+function updateStats() {
+    document.getElementById('totalCurrencies').textContent = currencies.length;
+    document.getElementById('activeCurrencies').textContent = currencies.filter(c => c.is_active).length;
+    const base = currencies.find(c => c.is_base);
+    document.getElementById('baseCurrency').textContent = base ? base.code : '-';
+    const lastUpdate = currencies.filter(c => c.updated_at).sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at))[0];
+    if(lastUpdate) document.getElementById('lastUpdate').textContent = formatDateTime(lastUpdate.updated_at);
+}
+
+function openCurrencyModal() {
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-plus-circle text-yellow-500 ml-2"></i> إضافة عملة';
+    document.getElementById('currencyForm').reset();
+    document.getElementById('currencyId').value = '';
+    document.getElementById('isActive').checked = true;
+    document.getElementById('isBase').checked = false;
+    document.getElementById('exchangeRate').value = 1.0;
+    document.getElementById('decimalPlaces').value = '2';
+    document.getElementById('currencyModal').classList.remove('hidden');
+    document.getElementById('currencyModal').style.display = 'flex';
+}
+
+function closeCurrencyModal() {
+    document.getElementById('currencyModal').classList.add('hidden');
+    document.getElementById('currencyModal').style.display = 'none';
+}
+
+async function editCurrency(id) {
+    const currency = currencies.find(c => c.id === id);
+    if(!currency) return;
+    
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit text-yellow-500 ml-2"></i> تعديل العملة';
+    document.getElementById('currencyId').value = currency.id;
+    document.getElementById('currencyCode').value = currency.code;
+    document.getElementById('currencyNameAr').value = currency.name_ar || '';
+    document.getElementById('currencyNameEn').value = currency.name;
+    document.getElementById('currencySymbolAr').value = currency.symbol_ar || '';
+    document.getElementById('currencySymbolEn').value = currency.symbol || '';
+    document.getElementById('exchangeRate').value = currency.exchange_rate;
+    document.getElementById('decimalPlaces').value = currency.decimal_places;
+    document.getElementById('isBase').checked = currency.is_base;
+    document.getElementById('isActive').checked = currency.is_active;
+    
+    openCurrencyModal();
+}
+
+document.getElementById('currencyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const headers = getAuthHeaders();
+    if (!headers) return;
+    
+    const id = document.getElementById('currencyId').value;
+    const data = {
+        code: document.getElementById('currencyCode').value.toUpperCase(),
+        name: document.getElementById('currencyNameEn').value,
+        name_ar: document.getElementById('currencyNameAr').value,
+        symbol: document.getElementById('currencySymbolEn').value,
+        symbol_ar: document.getElementById('currencySymbolAr').value,
+        exchange_rate: parseFloat(document.getElementById('exchangeRate').value),
+        decimal_places: parseInt(document.getElementById('decimalPlaces').value),
+        is_base: document.getElementById('isBase').checked,
+        is_active: document.getElementById('isActive').checked
+    };
+    
+    if(!data.code || !data.name) {
+        showError('يرجى إدخال رمز واسم العملة');
+        return;
+    }
+    
+    showLoader();
+    try {
+        if(id) {
+            await axios.put(`/admin/api/currencies/${id}`, data, { headers });
+            showSuccess('تم تحديث العملة');
+        } else {
+            await axios.post('/admin/api/currencies', data, { headers });
+            showSuccess('تم إضافة العملة');
+        }
+        closeCurrencyModal();
+        await loadCurrencies();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+});
+
+async function deleteCurrency(id) {
+    const headers = getAuthHeaders();
+    if (!headers) return;
+    
+    const currency = currencies.find(c => c.id === id);
+    if(currency?.is_base) {
+        showError('لا يمكن حذف العملة الأساسية');
+        return;
+    }
+    
+    if(!await confirmAction('حذف هذه العملة؟')) return;
+    
+    showLoader();
+    try {
+        await axios.delete(`/admin/api/currencies/${id}`, { headers });
+        showSuccess('تم الحذف');
+        await loadCurrencies();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+}
+
+function updateExchangeRates() {
+    const nonBaseCurrencies = currencies.filter(c => !c.is_base && c.is_active);
+    const container = document.getElementById('ratesForm');
+    container.innerHTML = nonBaseCurrencies.map(c => `
+        <div class="flex justify-between items-center">
+            <label class="form-label mb-0">${c.code} - ${c.name}</label>
+            <input type="number" id="rate_${c.id}" class="w-32 p-2 border rounded text-left" step="0.000001" value="${c.exchange_rate}">
+        </div>
+    `).join('');
+    
+    document.getElementById('ratesModal').classList.remove('hidden');
+    document.getElementById('ratesModal').style.display = 'flex';
+}
+
+function closeRatesModal() {
+    document.getElementById('ratesModal').classList.add('hidden');
+    document.getElementById('ratesModal').style.display = 'none';
+}
+
+async function saveExchangeRates() {
+    const headers = getAuthHeaders();
+    if (!headers) return;
+    
+    const rates = {};
+    currencies.filter(c => !c.is_base && c.is_active).forEach(c => {
+        const input = document.getElementById(`rate_${c.id}`);
+        if(input) rates[c.code] = parseFloat(input.value);
+    });
+    
+    showLoader();
+    try {
+        await axios.post('/admin/api/currencies/update-rates', { rates }, { headers });
+        showSuccess('تم تحديث أسعار الصرف');
+        closeRatesModal();
+        await loadCurrencies();
+    } catch(e) {
+        showError('حدث خطأ');
+    }
+    hideLoader();
+}
+
+if (localStorage.getItem('access_token')) {
+    loadCurrencies();
+} else {
+    window.location.href = '/login';
+}
+</script>
+{% endblock %}

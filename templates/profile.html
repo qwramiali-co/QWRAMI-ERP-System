@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block title %}ملفي الشخصي - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}user-circle{% endblock %}
+
+{% block page_title %}ملفي الشخصي{% endblock %}
+
+{% block breadcrumb %}الحساب / ملفي الشخصي{% endblock %}
+
+{% block content %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    
+    <!-- بطاقة个人信息 -->
+    <div class="lg:col-span-1">
+        <div class="bg-white rounded-2xl shadow-md p-6 sticky top-6">
+            <div class="text-center">
+                <div class="relative inline-block">
+                    <div class="w-28 h-28 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-full flex items-center justify-center text-white text-4xl font-bold shadow-lg mx-auto">
+                        <span id="profile-initial">م</span>
+                    </div>
+                    <button onclick="changeAvatar()" class="absolute bottom-0 right-0 bg-white rounded-full p-1 shadow-md hover:bg-gray-100 transition">
+                        <i class="bi bi-camera-fill text-emerald-500 text-sm"></i>
+                    </button>
+                </div>
+                <h2 id="profile-name" class="text-xl font-bold text-gray-800 mt-4">مدير النظام</h2>
+                <p id="profile-role" class="text-gray-500 text-sm">مدير النظام</p>
+                <p id="profile-email" class="text-gray-400 text-sm mt-1">admin@alqwrami.com</p>
+                <div class="mt-4 flex justify-center gap-2">
+                    <span class="status-badge status-paid"><i class="bi bi-check-circle-fill"></i> حساب نشط</span>
+                    <span class="status-badge" style="background:#dbeafe;color:#1e40af"><i class="bi bi-shield-check"></i> مدير</span>
+                </div>
+            </div>
+            
+            <div class="mt-6 pt-6 border-t border-gray-100">
+                <div class="space-y-3">
+                    <div class="flex items-center gap-3 text-gray-600">
+                        <i class="bi bi-calendar3 text-emerald-500 w-5"></i>
+                        <span>تاريخ الانضمام:</span>
+                        <span id="join-date" class="text-gray-800">-</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-gray-600">
+                        <i class="bi bi-clock-history text-emerald-500 w-5"></i>
+                        <span>آخر تسجيل دخول:</span>
+                        <span id="last-login" class="text-gray-800">-</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-gray-600">
+                        <i class="bi bi-database text-emerald-500 w-5"></i>
+                        <span>إصدار النظام:</span>
+                        <span class="text-gray-800">v2.0.0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- نموذج تعديل الملف الشخصي -->
+    <div class="lg:col-span-2">
+        <div class="bg-white rounded-2xl shadow-md p-6">
+            <h3 class="text-lg font-bold text-gray-800 border-b pb-3 mb-4">
+                <i class="bi bi-pencil-square text-emerald-500 ml-2"></i> تعديل الملف الشخصي
+            </h3>
+            
+            <form id="profileForm" class="space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="form-label">الاسم الكامل</label>
+                        <input type="text" id="full_name" class="form-input" placeholder="الاسم الكامل">
+                    </div>
+                    <div>
+                        <label class="form-label">البريد الإلكتروني</label>
+                        <input type="email" id="email" class="form-input" placeholder="example@domain.com">
+                    </div>
+                    <div>
+                        <label class="form-label">اسم المستخدم</label>
+                        <input type="text" id="username" class="form-input bg-gray-100" readonly disabled placeholder="اسم المستخدم">
+                    </div>
+                    <div>
+                        <label class="form-label">الدور</label>
+                        <input type="text" id="role" class="form-input bg-gray-100" readonly disabled>
+                    </div>
+                </div>
+                
+                <div class="flex justify-end">
+                    <button type="submit" class="btn-gradient px-6 py-2 rounded-xl">
+                        <i class="bi bi-save ml-2"></i> حفظ التغييرات
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- تغيير كلمة المرور -->
+        <div class="bg-white rounded-2xl shadow-md p-6 mt-6">
+            <h3 class="text-lg font-bold text-gray-800 border-b pb-3 mb-4">
+                <i class="bi bi-lock-fill text-emerald-500 ml-2"></i> تغيير كلمة المرور
+            </h3>
+            
+            <form id="passwordForm" class="space-y-4">
+                <div>
+                    <label class="form-label">كلمة المرور الحالية</label>
+                    <div class="relative">
+                        <input type="password" id="current_password" class="form-input" placeholder="أدخل كلمة المرور الحالية">
+                        <button type="button" onclick="togglePassword('current_password')" class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                            <i class="bi bi-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label">كلمة المرور الجديدة</label>
+                    <div class="relative">
+                        <input type="password" id="new_password" class="form-input" placeholder="أدخل كلمة المرور الجديدة">
+                        <button type="button" onclick="togglePassword('new_password')" class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                            <i class="bi bi-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label">تأكيد كلمة المرور الجديدة</label>
+                    <div class="relative">
+                        <input type="password" id="confirm_password" class="form-input" placeholder="أعد إدخال كلمة المرور الجديدة">
+                        <button type="button" onclick="togglePassword('confirm_password')" class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                            <i class="bi bi-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="btn-gradient px-6 py-2 rounded-xl">
+                        <i class="bi bi-key ml-2"></i> تغيير كلمة المرور
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- جلسات العمل النشطة -->
+        <div class="bg-white rounded-2xl shadow-md p-6 mt-6">
+            <h3 class="text-lg font-bold text-gray-800 border-b pb-3 mb-4">
+                <i class="bi bi-wifi text-emerald-500 ml-2"></i> جلسات العمل النشطة
+            </h3>
+            <div id="sessionsList" class="space-y-2">
+                <div class="text-center py-4 text-gray-400">
+                    <i class="bi bi-arrow-repeat spin"></i> جاري التحميل...
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let userData = null;
+
+// تحميل بيانات المستخدم
+async function loadUserProfile() {
+    try {
+        const res = await axios.get('/users/api/profile');
+        userData = res.data;
+        
+        // تحديث الواجهة
+        document.getElementById('profile-name').textContent = userData.full_name || userData.username;
+        document.getElementById('profile-role').textContent = userData.role || 'مستخدم';
+        document.getElementById('profile-email').textContent = userData.email || '-';
+        document.getElementById('profile-initial').textContent = (userData.full_name || userData.username).charAt(0);
+        
+        document.getElementById('full_name').value = userData.full_name || '';
+        document.getElementById('email').value = userData.email || '';
+        document.getElementById('username').value = userData.username;
+        document.getElementById('role').value = userData.role || '-';
+        
+        document.getElementById('join-date').textContent = formatDate(userData.created_at);
+        document.getElementById('last-login').textContent = formatDateTime(userData.last_login);
+        
+    } catch(e) {
+        console.error(e);
+        showError('حدث خطأ في تحميل بيانات الملف الشخصي');
+    }
+}
+
+// تحديث الملف الشخصي
+document.getElementById('profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const data = {
+        full_name: document.getElementById('full_name').value,
+        email: document.getElementById('email').value
+    };
+    
+    showLoader();
+    try {
+        await axios.put('/users/api/profile', data);
+        showSuccess('تم تحديث الملف الشخصي بنجاح');
+        await loadUserProfile();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+});
+
+// تغيير كلمة المرور
+document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const currentPassword = document.getElementById('current_password').value;
+    const newPassword = document.getElementById('new_password').value;
+    const confirmPassword = document.getElementById('confirm_password').value;
+    
+    if(!currentPassword || !newPassword || !confirmPassword) {
+        showError('يرجى ملء جميع الحقول');
+        return;
+    }
+    
+    if(newPassword !== confirmPassword) {
+        showError('كلمة المرور الجديدة وتأكيدها غير متطابقين');
+        return;
+    }
+    
+    if(newPassword.length < 6) {
+        showError('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+        return;
+    }
+    
+    showLoader();
+    try {
+        await axios.put('/users/api/profile', {
+            current_password: currentPassword,
+            new_password: newPassword
+        });
+        showSuccess('تم تغيير كلمة المرور بنجاح');
+        document.getElementById('passwordForm').reset();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+});
+
+// إظهار/إخفاء كلمة المرور
+function togglePassword(inputId) {
+    const input = document.getElementById(inputId);
+    const button = input.nextElementSibling;
+    const icon = button.querySelector('i');
+    
+    if(input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('bi-eye-slash');
+        icon.classList.add('bi-eye');
+    } else {
+        input.type = 'password';
+        icon.classList.remove('bi-eye');
+        icon.classList.add('bi-eye-slash');
+    }
+}
+
+// تغيير الصورة الرمزية
+function changeAvatar() {
+    // يمكن إضافة وظيفة رفع صورة هنا
+    showInfo('سيتم إضافة هذه الميزة قريباً');
+}
+
+// تحميل جلسات العمل
+async function loadSessions() {
+    try {
+        const res = await axios.get('/users/api/sessions');
+        const sessions = res.data;
+        const container = document.getElementById('sessionsList');
+        
+        if(sessions.length === 0) {
+            container.innerHTML = '<div class="text-center py-4 text-gray-400">لا توجد جلسات نشطة</div>';
+            return;
+        }
+        
+        container.innerHTML = sessions.map(session => `
+            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-xl">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center">
+                        <i class="bi bi-laptop text-emerald-600 text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-semibold text-gray-800">${session.device || 'جهاز غير معروف'}</p>
+                        <p class="text-xs text-gray-500">آخر نشاط: ${formatDateTime(session.last_activity)}</p>
+                    </div>
+                </div>
+                ${session.is_current ? 
+                    '<span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full">الحالية</span>' : 
+                    `<button onclick="terminateSession('${session.id}')" class="text-red-500 text-sm hover:text-red-700">إنهاء</button>`
+                }
+            </div>
+        `).join('');
+        
+    } catch(e) {
+        console.error(e);
+    }
+}
+
+// إنهاء جلسة
+async function terminateSession(sessionId) {
+    const confirmed = await confirmAction('إنهاء هذه الجلسة؟', 'تأكيد');
+    if(!confirmed) return;
+    
+    try {
+        await axios.delete(`/users/api/sessions/${sessionId}`);
+        showSuccess('تم إنهاء الجلسة');
+        await loadSessions();
+    } catch(e) {
+        showError('حدث خطأ');
+    }
+}
+
+// تهيئة الصفحة
+loadUserProfile();
+loadSessions();
+</script>
+
+<style>
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+.spin {
+    animation: spin 1s linear infinite;
+    display: inline-block;
+}
+</style>
+{% endblock %}

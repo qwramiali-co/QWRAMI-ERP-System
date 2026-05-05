@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}قائمة الدخل - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}chart-line{% endblock %}
+
+{% block page_title %}قائمة الدخل{% endblock %}
+
+{% block breadcrumb %}التقارير / قائمة الدخل{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    
+    <!-- فلتر الفترة -->
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+        <div class="flex gap-3">
+            <div>
+                <label class="text-sm text-gray-600">من تاريخ</label>
+                <input type="date" id="startDate" class="form-input py-2 w-40">
+            </div>
+            <div>
+                <label class="text-sm text-gray-600">إلى تاريخ</label>
+                <input type="date" id="endDate" class="form-input py-2 w-40">
+            </div>
+            <div class="flex gap-2">
+                <button onclick="setPeriod('month')" class="px-3 py-1 border rounded-lg text-sm hover:bg-gray-50">هذا الشهر</button>
+                <button onclick="setPeriod('quarter')" class="px-3 py-1 border rounded-lg text-sm hover:bg-gray-50">الربع الحالي</button>
+                <button onclick="setPeriod('year')" class="px-3 py-1 border rounded-lg text-sm hover:bg-gray-50">هذه السنة</button>
+                <button onclick="loadReport()" class="btn-gradient px-6 py-2 rounded-lg"><i class="fas fa-search ml-2"></i> عرض</button>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="printReport()" class="bg-white border border-gray-300 px-4 py-2 rounded-lg"><i class="fas fa-print ml-2"></i> طباعة</button>
+            <button onclick="exportReport()" class="bg-white border border-gray-300 px-4 py-2 rounded-lg"><i class="fas fa-download ml-2"></i> تصدير</button>
+        </div>
+    </div>
+
+    <!-- عنوان التقرير -->
+    <div class="text-center mb-8">
+        <h2 class="text-2xl font-bold text-gray-800">قائمة الدخل</h2>
+        <p id="periodDisplay" class="text-gray-500 mt-1">-</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- الإيرادات -->
+        <div>
+            <h3 class="text-lg font-bold text-emerald-600 border-b pb-2 mb-4">
+                <i class="fas fa-chart-line ml-2"></i> الإيرادات
+            </h3>
+            <div id="revenuesList" class="space-y-2">
+                <div class="text-center py-8 text-gray-400">جاري التحميل...</div>
+            </div>
+            <div class="mt-4 pt-3 border-t font-bold flex justify-between">
+                <span>إجمالي الإيرادات</span>
+                <span id="totalRevenue" class="text-emerald-600 text-lg">0.00</span>
+            </div>
+        </div>
+
+        <!-- المصروفات -->
+        <div>
+            <h3 class="text-lg font-bold text-red-600 border-b pb-2 mb-4">
+                <i class="fas fa-receipt ml-2"></i> المصروفات
+            </h3>
+            <div id="expensesList" class="space-y-2">
+                <div class="text-center py-8 text-gray-400">جاري التحميل...</div>
+            </div>
+            <div class="mt-4 pt-3 border-t font-bold flex justify-between">
+                <span>إجمالي المصروفات</span>
+                <span id="totalExpense" class="text-red-600 text-lg">0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- صافي الدخل -->
+    <div class="mt-8 pt-6 border-t-2 border-gray-200">
+        <div class="bg-gray-50 rounded-xl p-6 text-center">
+            <p class="text-gray-500">صافي الدخل</p>
+            <p id="netIncome" class="text-3xl font-bold">0.00</p>
+            <p id="netIncomeType" class="text-sm mt-1">-</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let incomeData = null;
+
+function setPeriod(period) {
+    const today = new Date();
+    let start, end;
+    
+    if(period === 'month') {
+        start = new Date(today.getFullYear(), today.getMonth(), 1);
+        end = today;
+    } else if(period === 'quarter') {
+        const quarter = Math.floor(today.getMonth() / 3);
+        start = new Date(today.getFullYear(), quarter * 3, 1);
+        end = today;
+    } else {
+        start = new Date(today.getFullYear(), 0, 1);
+        end = today;
+    }
+    
+    document.getElementById('startDate').value = start.toISOString().split('T')[0];
+    document.getElementById('endDate').value = end.toISOString().split('T')[0];
+    loadReport();
+}
+
+function loadReport() {
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    
+    if(!startDate || !endDate) {
+        showError('يرجى تحديد الفترة');
+        return;
+    }
+    
+    axios.get(`/reports/api/income-statement?start_date=${startDate}&end_date=${endDate}`)
+        .then(res => {
+            incomeData = res.data;
+            renderReport();
+        })
+        .catch(e => {
+            console.error(e);
+            showError('حدث خطأ في تحميل التقرير');
+        });
+}
+
+function renderReport() {
+    if(!incomeData) return;
+    
+    document.getElementById('periodDisplay').textContent = incomeData.period.period_name;
+    
+    // الإيرادات
+    const revenuesDiv = document.getElementById('revenuesList');
+    if(incomeData.revenues.length === 0) {
+        revenuesDiv.innerHTML = '<div class="text-center py-4 text-gray-400">لا توجد إيرادات</div>';
+    } else {
+        revenuesDiv.innerHTML = incomeData.revenues.map(r => `
+            <div class="flex justify-between items-center py-2 border-b">
+                <span>${r.account_name}</span>
+                <span class="font-semibold text-emerald-600">${formatCurrency(r.amount)}</span>
+            </div>
+        `).join('');
+    }
+    document.getElementById('totalRevenue').textContent = formatCurrency(incomeData.total_revenue);
+    
+    // المصروفات
+    const expensesDiv = document.getElementById('expensesList');
+    if(incomeData.expenses.length === 0) {
+        expensesDiv.innerHTML = '<div class="text-center py-4 text-gray-400">لا توجد مصروفات</div>';
+    } else {
+        expensesDiv.innerHTML = incomeData.expenses.map(e => `
+            <div class="flex justify-between items-center py-2 border-b">
+                <span>${e.account_name}</span>
+                <span class="font-semibold text-red-600">${formatCurrency(e.amount)}</span>
+            </div>
+        `).join('');
+    }
+    document.getElementById('totalExpense').textContent = formatCurrency(incomeData.total_expense);
+    
+    // صافي الدخل
+    const netIncome = incomeData.net_income;
+    document.getElementById('netIncome').textContent = formatCurrency(Math.abs(netIncome));
+    document.getElementById('netIncomeType').textContent = incomeData.net_income_type === 'ربح' ? 'ربح الفترة' : 'خسارة الفترة';
+    document.getElementById('netIncome').className = `text-3xl font-bold ${netIncome >= 0 ? 'text-emerald-600' : 'text-red-600'}`;
+}
+
+function printReport() {
+    const printContent = document.querySelector('.bg-white.rounded-2xl').cloneNode(true);
+    const originalTitle = document.title;
+    document.title = 'قائمة الدخل';
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <html dir="rtl"><head><title>قائمة الدخل</title>
+        <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2/dist/tailwind.min.css" rel="stylesheet">
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+        <style>body { padding: 20px; font-family: 'Cairo', sans-serif; } @media print { button { display: none; } }</style>
+        </head><body>${printContent.outerHTML}</body></html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+    document.title = originalTitle;
+}
+
+function exportReport() {
+    if(!incomeData) { showError('لا توجد بيانات للتصدير'); return; }
+    
+    let csv = 'قائمة الدخل\n';
+    csv += `الفترة,${incomeData.period.period_name}\n\n`;
+    csv += 'الإيرادات,\n';
+    incomeData.revenues.forEach(r => { csv += `"${r.account_name}",${r.amount}\n`; });
+    csv += `"إجمالي الإيرادات",${incomeData.total_revenue}\n\n`;
+    csv += 'المصروفات,\n';
+    incomeData.expenses.forEach(e => { csv += `"${e.account_name}",${e.amount}\n`; });
+    csv += `"إجمالي المصروفات",${incomeData.total_expense}\n\n`;
+    csv += `"صافي الدخل",${incomeData.net_income}\n`;
+    
+    const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `income_statement_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    showSuccess('تم تصدير التقرير');
+}
+
+// تعيين الفترة الافتراضية
+setPeriod('month');
+</script>
+{% endblock %}

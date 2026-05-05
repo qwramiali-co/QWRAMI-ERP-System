@@ -1,0 +1,310 @@
+:root {
+    --primary-color: #4e73df;
+    --success-color: #1cc88a;
+    --info-color: #36b9cc;
+    --warning-color: #f6c23e;
+    --danger-color: #e74a3b;
+    --dark-color: #5a5c69;
+}
+
+* {
+    font-family: 'Tajawal', sans-serif;
+}
+
+body {
+    background-color: #f8f9fc;
+}
+
+#wrapper {
+    overflow-x: hidden;
+}
+
+#sidebar-wrapper {
+    min-height: 100vh;
+    width: 250px;
+    transition: margin 0.25s ease-out;
+    background: linear-gradient(180deg, var(--primary-color) 0%, #4c74ea 100%);
+    box-shadow: 0 0 15px rgba(0,0,0,0.1);
+}
+
+#sidebar-wrapper .sidebar-heading {
+    padding: 1.5rem 1rem;
+    font-size: 1.2rem;
+    color: white;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+#sidebar-wrapper .list-group {
+    width: 250px;
+}
+
+#sidebar-wrapper .list-group-item {
+    background: transparent;
+    border: none;
+    color: rgb(255, 255, 255);
+    padding: 1rem 1.5rem;
+    font-weight: 500;
+    transition: all 0.3s;
+}
+
+#sidebar-wrapper .list-group-item:hover {
+    background: rgba(255,255,255,0.1);
+    color: white;
+    transform: translateX(-5px);
+}
+
+#sidebar-wrapper .list-group-item.active {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border-right: 4px solid white;
+}
+
+#sidebar-wrapper .list-group-item i {
+    margin-left: 10px;
+    width: 20px;
+}
+
+#page-content-wrapper {
+    min-width: 100vw;
+}
+
+#wrapper.toggled #sidebar-wrapper {
+    margin-right: -250px;
+}
+
+@media (min-width: 768px) {
+    #sidebar-wrapper {
+        margin-right: 0;
+    }
+
+    #page-content-wrapper {
+        min-width: 0;
+        width: 100%;
+    }
+    
+    #wrapper.toggled #sidebar-wrapper {
+        margin-right: -250px;
+    }
+}
+
+/* بطاقات الإحصائيات */
+.card {
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+    transition: transform 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+}
+
+.border-start-primary {
+    border-right: 4px solid var(--primary-color) !important;
+}
+
+.border-start-success {
+    border-right: 4px solid var(--success-color) !important;
+}
+
+.border-start-info {
+    border-right: 4px solid var(--info-color) !important;
+}
+
+.border-start-warning {
+    border-right: 4px solid var(--warning-color) !important;
+}
+
+.text-gray-300 {
+    color: #dddfeb !important;
+}
+
+.text-xs {
+    font-size: 0.7rem;
+}
+
+/* جدول الأصناف */
+.table thead th {
+    background-color: #f8f9fc;
+    border-top: none;
+    border-bottom: 2px solid #e3e6f0;
+    color: var(--dark-color);
+    font-weight: 600;
+}
+
+.table-hover tbody tr:hover {
+    background-color: #f8f9fc;
+}
+
+/* شارات الحالة */
+.badge {
+    padding: 0.5rem 1rem;
+    font-size: 0.85rem;
+    border-radius: 10px;
+}
+
+.badge.bg-primary {
+    background: linear-gradient(45deg, var(--primary-color), #224abe) !important;
+}
+
+.badge.bg-success {
+    background: linear-gradient(45deg, var(--success-color), #13855c) !important;
+}
+
+.badge.bg-warning {
+    background: linear-gradient(45deg, var(--warning-color), #dda20a) !important;
+}
+
+.badge.bg-danger {
+    background: linear-gradient(45deg, var(--danger-color), #be2617) !important;
+}
+
+.badge.bg-info {
+    background: linear-gradient(45deg, var(--info-color), #258391) !important;
+}
+
+.badge.bg-secondary {
+    background: linear-gradient(45deg, #858796, #60616f) !important;
+}
+
+/* أزرار */
+.btn {
+    border-radius: 10px;
+    padding: 0.5rem 1.5rem;
+    font-weight: 500;
+    transition: all 0.3s;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+.btn-primary {
+    background: linear-gradient(45deg, var(--primary-color), #224abe);
+    border: none;
+}
+
+.btn-success {
+    background: linear-gradient(45deg, var(--success-color), #13855c);
+    border: none;
+}
+
+.btn-info {
+    background: linear-gradient(45deg, var(--info-color), #258391);
+    border: none;
+    color: white;
+}
+
+.btn-warning {
+    background: linear-gradient(45deg, var(--warning-color), #dda20a);
+    border: none;
+    color: white;
+}
+
+.btn-danger {
+    background: linear-gradient(45deg, var(--danger-color), #be2617);
+    border: none;
+}
+
+/* شريط التنقل العلوي */
+.navbar {
+    background: white;
+    box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+    padding: 1rem 2rem;
+}
+
+/* حقول البحث والتصفية */
+.form-control, .form-select {
+    border-radius: 10px;
+    border: 1px solid #d1d3e2;
+    padding: 0.75rem 1rem;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+}
+
+.input-group-text {
+    border-radius: 10px;
+    background-color: #f8f9fc;
+    border: 1px solid #d1d3e2;
+}
+
+/* المودال */
+.modal-content {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 0.5rem 2rem rgba(0,0,0,0.2);
+}
+
+.modal-header {
+    background: linear-gradient(45deg, var(--primary-color), #224abe);
+    color: white;
+    border-radius: 15px 15px 0 0;
+    padding: 1.5rem;
+}
+
+.modal-header .btn-close {
+    color: white;
+    filter: brightness(0) invert(1);
+}
+
+.modal-footer {
+    border-top: 1px solid #e3e6f0;
+    padding: 1.5rem;
+}
+
+/* ترقيم الصفحات */
+.pagination {
+    gap: 5px;
+}
+
+.page-link {
+    border-radius: 10px;
+    color: var(--primary-color);
+    border: 1px solid #d1d3e2;
+}
+
+.page-link:hover {
+    background-color: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+.page-item.active .page-link {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+/* أنيميشن */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.fade-in {
+    animation: fadeIn 0.5s ease-out;
+}
+
+/* تحسينات للأجهزة المحمولة */
+@media (max-width: 768px) {
+    .card {
+        margin-bottom: 1rem;
+    }
+    
+    h2 {
+        font-size: 1.5rem;
+    }
+    
+    .btn {
+        padding: 0.4rem 1rem;
+    }
+}

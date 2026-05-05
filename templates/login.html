@@ -1,0 +1,259 @@
+<!-- ===================================================== -->
+<!-- login.html - صفحة تسجيل الدخول -->
+<!-- ===================================================== -->
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الدخول - القورمي للمحاسبة</title>
+    
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+      <!-- <link rel="stylesheet" href="{{url_for('static', filename='css/icons/bootstrap-icons/bootstrap-icons.css')}}">
+      <link rel="stylesheet" href="/static/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="{{url_for('static', filename='css/icons/bootstrap-icons/bootstrap-icons.css')}}"> -->
+    <!-- Font Awesome 6 (أيقونات) -->
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Axios -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+                <!-- <script src="/static/js/bootstrap.bundle.min.js"></script> -->
+
+    <style>
+        * { font-family: 'Cairo', sans-serif; }
+        
+        .login-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .login-card {
+            backdrop-filter: blur(20px);
+            background: rgba(255, 255, 255, 0.95);
+        }
+        
+        .input-group {
+            transition: all 0.3s ease;
+        }
+        
+        .input-group:focus-within {
+            transform: translateX(-5px);
+        }
+        
+        .btn-login {
+            background: linear-gradient(135deg, #10b981, #059669);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.4);
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .logo-float {
+            animation: float 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="login-bg min-h-screen flex items-center justify-center p-4">
+    
+    <div class="w-full max-w-md">
+        <!-- بطاقة تسجيل الدخول -->
+        <div class="login-card rounded-3xl shadow-2xl p-8">
+            
+            <!-- الشعار -->
+            <div class="text-center mb-8">
+                <div class="logo-float inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-2xl shadow-lg mb-4">
+                    <i class="bi bi-gem text-white text-4xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-800">القورمي للمحاسبة</h1>
+                <p class="text-gray-500 text-sm mt-1">ALQURMI Accounting System</p>
+            </div>
+            
+            <!-- نموذج تسجيل الدخول -->
+            <form id="loginForm" class="space-y-5">
+                <div class="input-group">
+                    <label class="block text-gray-700 text-sm font-semibold mb-2 flex items-center gap-2">
+                        <i class="bi bi-person-circle text-emerald-500"></i>
+                        اسم المستخدم
+                    </label>
+                    <div class="relative">
+                        <i class="bi bi-person absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="username" name="username" 
+                               class="w-full pr-10 pl-4 py-3 border-2 border-gray-200 rounded-xl focus:border-emerald-400 focus:outline-none transition"
+                               placeholder="أدخل اسم المستخدم" autocomplete="off">
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label class="block text-gray-700 text-sm font-semibold mb-2 flex items-center gap-2">
+                        <i class="bi bi-lock-fill text-emerald-500"></i>
+                        كلمة المرور
+                    </label>
+                    <div class="relative">
+                        <i class="bi bi-key absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        <input type="password" id="password" name="password" 
+                               class="w-full pr-10 pl-12 py-3 border-2 border-gray-200 rounded-xl focus:border-emerald-400 focus:outline-none transition"
+                               placeholder="أدخل كلمة المرور">
+                        <button type="button" onclick="togglePassword()" class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                            <i id="passwordIcon" class="bi bi-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="flex items-center justify-between">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="remember" class="w-4 h-4 text-emerald-500 rounded focus:ring-emerald-400">
+                        <span class="text-sm text-gray-600">تذكرني</span>
+                    </label>
+                    <a href="#" class="text-sm text-emerald-600 hover:text-emerald-700 transition">نسيت كلمة المرور؟</a>
+                </div>
+                
+                <button type="submit" id="loginBtn" 
+                        class="btn-login w-full text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition">
+                    <i class="bi bi-box-arrow-in-left"></i>
+                    <span>تسجيل الدخول</span>
+                </button>
+            </form>
+            
+            <!-- معلومات النظام -->
+            <div class="mt-6 pt-5 border-t border-gray-200 text-center">
+                <p class="text-xs text-gray-500">
+                    <i class="bi bi-shield-check"></i>
+                    نظام آمن وحماية عالية
+                </p>
+                <p class="text-[10px] text-gray-400 mt-2">
+                    © 2024 شركة القورمي للمحاسبة - جميع الحقوق محفوظة
+                </p>
+            </div>
+        </div>
+        
+        <!-- بيانات تجريبية -->
+        <div class="text-center mt-6 text-white/80 text-sm">
+            <p class="flex items-center justify-center gap-1">
+                <i class="bi bi-info-circle"></i>
+                بيانات تجريبية:
+                <span class="font-semibold">admin / admin123</span>
+                <span class="mx-1">|</span>
+                <span class="font-semibold">accountant / accountant123</span>
+            </p>
+        </div>
+    </div>
+    
+    <script>
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const icon = document.getElementById('passwordIcon');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                icon.classList.remove('bi-eye-slash');
+                icon.classList.add('bi-eye');
+            } else {
+                passwordInput.type = 'password';
+                icon.classList.remove('bi-eye');
+                icon.classList.add('bi-eye-slash');
+            }
+        }
+        
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const remember = document.getElementById('remember').checked;
+            const loginBtn = document.getElementById('loginBtn');
+            
+            if (!username || !password) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'تنبيه',
+                    text: 'يرجى إدخال اسم المستخدم وكلمة المرور',
+                    confirmButtonColor: '#10b981'
+                });
+                return;
+            }
+            
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> جاري تسجيل الدخول...';
+            
+            try {
+                const response = await axios.post('/api/login', { username, password });
+                
+                if (response.data.status === 'success') {
+                    localStorage.setItem('access_token', response.data.access_token);
+                    if (remember) {
+                        localStorage.setItem('remembered_user', username);
+                    } else {
+                        localStorage.removeItem('remembered_user');
+                    }
+                    
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'مرحباً!',
+                        text: response.data.message,
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.location.href = '/dashboard';
+                    });
+                }
+            } catch (error) {
+                let errorMsg = 'حدث خطأ في تسجيل الدخول';
+                if (error.response && error.response.data) {
+                    errorMsg = error.response.data.error || errorMsg;
+                }
+                Swal.fire({
+                    icon: 'error',
+                    title: 'خطأ',
+                    text: errorMsg,
+                    confirmButtonColor: '#ef4444'
+                });
+                loginBtn.disabled = false;
+                loginBtn.innerHTML = '<i class="bi bi-box-arrow-in-left"></i> تسجيل الدخول';
+            }
+        });
+        
+        // استعادة اسم المستخدم المحفوظ
+        const rememberedUser = localStorage.getItem('remembered_user');
+        if (rememberedUser) {
+            document.getElementById('username').value = rememberedUser;
+            document.getElementById('remember').checked = true;
+        }
+        
+        // تأثيرات إضافية
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('focus', () => {
+                input.parentElement.parentElement.classList.add('scale-[1.02]');
+            });
+            input.addEventListener('blur', () => {
+                input.parentElement.parentElement.classList.remove('scale-[1.02]');
+            });
+        });
+    </script>
+    
+    <style>
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .spin {
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+    </style>
+</body>
+</html>

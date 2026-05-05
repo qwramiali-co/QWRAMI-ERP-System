@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+
+{% block title %}العملاء - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}user-friends{% endblock %}
+
+{% block page_title %}العملاء{% endblock %}
+
+{% block breadcrumb %}إدارة الأشخاص / العملاء{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <h2 class="text-xl font-bold text-gray-800">
+            <i class="fas fa-user-friends text-cyan-500 ml-2"></i> 
+            قائمة العملاء
+        </h2>
+        <div class="flex gap-3">
+            <div class="relative">
+                <i class="fas fa-search absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                <input type="text" id="searchInput" placeholder="بحث..." class="pr-9 pl-4 py-2 border rounded-xl w-64 focus:outline-none focus:border-cyan-400">
+            </div>
+            <button onclick="openCustomerModal()" class="btn-gradient px-4 py-2 rounded-lg text-white flex items-center gap-2">
+                <i class="fas fa-plus-circle"></i> عميل جديد
+            </button>
+        </div>
+    </div>
+
+    <!-- إحصائيات -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">إجمالي العملاء</p>
+            <p id="totalCustomers" class="text-2xl font-bold text-gray-800">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">عملاء نشطون</p>
+            <p id="activeCustomers" class="text-2xl font-bold text-green-600">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">إجمالي الأرصدة</p>
+            <p id="totalBalance" class="text-2xl font-bold text-blue-600">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">متوسط الرصيد</p>
+            <p id="avgBalance" class="text-2xl font-bold text-purple-600">0</p>
+        </div>
+    </div>
+
+    <!-- جدول العملاء -->
+    <div class="overflow-x-auto">
+        <table class="data-table w-full">
+            <thead>
+                <tr>
+                    <th>الكود</th>
+                    <th>العميل</th>
+                    <th>رقم الهاتف</th>
+                    <th>البريد الإلكتروني</th>
+                    <th>الرصيد الحالي</th>
+                    <th>الحد الائتماني</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="customersTable">
+                <tr><td colspan="8" class="text-center py-12 text-gray-400">
+                    <i class="fas fa-spinner fa-pulse text-2xl"></i>
+                    <p class="mt-2">جاري التحميل...</p>
+                </td</tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- مودال إضافة/تعديل عميل -->
+<div id="customerModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
+            <h3 class="text-xl font-bold" id="modalTitle">
+                <i class="fas fa-user-plus text-cyan-500 ml-2"></i> إضافة عميل جديد
+            </h3>
+            <button onclick="closeCustomerModal()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <form id="customerForm" class="p-6 space-y-4">
+            <input type="hidden" id="customerId">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="form-label">كود العميل *</label>
+                    <input type="text" id="customerCode" class="form-input" required placeholder="C001">
+                </div>
+                <div>
+                    <label class="form-label">اسم العميل *</label>
+                    <input type="text" id="customerName" class="form-input" required placeholder="اسم العميل">
+                </div>
+                <div>
+                    <label class="form-label">شخص التواصل</label>
+                    <input type="text" id="contactPerson" class="form-input" placeholder="اسم الشخص المسؤول">
+                </div>
+                <div>
+                    <label class="form-label">رقم الجوال</label>
+                    <input type="tel" id="mobile" class="form-input" placeholder="05xxxxxxxx">
+                </div>
+                <div>
+                    <label class="form-label">رقم الهاتف</label>
+                    <input type="tel" id="phone" class="form-input" placeholder="011xxxxxxx">
+                </div>
+                <div>
+                    <label class="form-label">البريد الإلكتروني</label>
+                    <input type="email" id="email" class="form-input" placeholder="customer@example.com">
+                </div>
+                <div>
+                    <label class="form-label">الرقم الضريبي</label>
+                    <input type="text" id="taxNumber" class="form-input" placeholder="الرقم الضريبي">
+                </div>
+                <div>
+                    <label class="form-label">الحد الائتماني</label>
+                    <input type="number" id="creditLimit" class="form-input" value="0" step="0.01">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="form-label">العنوان</label>
+                    <textarea id="address" rows="2" class="form-input" placeholder="العنوان الكامل"></textarea>
+                </div>
+                <div>
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" id="isActive" class="w-4 h-4 text-emerald-500 rounded" checked>
+                        <span class="text-gray-700">عميل نشط</span>
+                    </label>
+                </div>
+            </div>
+            
+            <div class="flex justify-end gap-3 pt-4 border-t">
+                <button type="button" onclick="closeCustomerModal()" class="px-5 py-2 border rounded-xl text-gray-600 hover:bg-gray-50">إلغاء</button>
+                <button type="submit" class="btn-gradient px-6 py-2 rounded-xl"><i class="fas fa-save ml-2"></i> حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let customers = [];
+
+async function loadCustomers() {
+    try {
+        const res = await axios.get('/people/api/customers');
+        customers = res.data;
+        renderTable();
+        updateStats();
+    } catch(e) {
+        console.error(e);
+        document.getElementById('customersTable').innerHTML = '<tr><td colspan="8" class="text-center py-8 text-red-500"><i class="fas fa-exclamation-circle"></i> خطأ في تحميل البيانات</td></tr>';
+    }
+}
+
+function renderTable() {
+    const tbody = document.getElementById('customersTable');
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    
+    let filtered = customers.filter(c => 
+        c.name.toLowerCase().includes(searchTerm) || 
+        c.customer_code.toLowerCase().includes(searchTerm) ||
+        (c.phone && c.phone.includes(searchTerm))
+    );
+    
+    if(filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-12 text-gray-400"><i class="fas fa-inbox text-4xl"></i><p class="mt-2">لا يوجد عملاء</p></td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = filtered.map(c => `
+        <tr class="hover:bg-gray-50 transition">
+            <td class="font-semibold">${c.customer_code}</td>
+            <td>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-cyan-100 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-user-circle text-cyan-600 text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold">${escapeHtml(c.name)}</p>
+                        <p class="text-xs text-gray-500">${c.contact_person || '-'}</p>
+                    </div>
+                </div>
+            </td>
+            <td>${c.mobile || c.phone || '-'}</td>
+            <td>${c.email || '-'}</td>
+            <td class="${c.current_balance > 0 ? 'text-red-500' : 'text-green-500'} font-semibold">${formatCurrency(c.current_balance)}</td>
+            <td>${formatCurrency(c.credit_limit)}</td>
+            <td>${c.is_active ? '<span class="status-badge status-paid"><i class="fas fa-check-circle"></i> نشط</span>' : '<span class="status-badge status-pending">غير نشط</span>'}</td>
+            <td>
+                <div class="flex gap-2">
+                    <button onclick="editCustomer(${c.id})" class="text-blue-500 hover:text-blue-700" title="تعديل"><i class="fas fa-edit"></i></button>
+                    <button onclick="deleteCustomer(${c.id})" class="text-red-500 hover:text-red-700" title="حذف"><i class="fas fa-trash"></i></button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function updateStats() {
+    const total = customers.length;
+    const active = customers.filter(c => c.is_active).length;
+    const totalBalance = customers.reduce((sum, c) => sum + (c.current_balance || 0), 0);
+    const avgBalance = total > 0 ? totalBalance / total : 0;
+    
+    document.getElementById('totalCustomers').textContent = total;
+    document.getElementById('activeCustomers').textContent = active;
+    document.getElementById('totalBalance').textContent = formatCurrency(totalBalance);
+    document.getElementById('avgBalance').textContent = formatCurrency(avgBalance);
+}
+
+function openCustomerModal() {
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-user-plus text-cyan-500 ml-2"></i> إضافة عميل جديد';
+    document.getElementById('customerForm').reset();
+    document.getElementById('customerId').value = '';
+    document.getElementById('isActive').checked = true;
+    document.getElementById('customerModal').classList.remove('hidden');
+    document.getElementById('customerModal').style.display = 'flex';
+}
+
+function closeCustomerModal() {
+    document.getElementById('customerModal').classList.add('hidden');
+    document.getElementById('customerModal').style.display = 'none';
+}
+
+async function editCustomer(id) {
+    const customer = customers.find(c => c.id === id);
+    if(!customer) return;
+    
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-user-edit text-cyan-500 ml-2"></i> تعديل العميل';
+    document.getElementById('customerId').value = customer.id;
+    document.getElementById('customerCode').value = customer.customer_code;
+    document.getElementById('customerName').value = customer.name;
+    document.getElementById('contactPerson').value = customer.contact_person || '';
+    document.getElementById('mobile').value = customer.mobile || '';
+    document.getElementById('phone').value = customer.phone || '';
+    document.getElementById('email').value = customer.email || '';
+    document.getElementById('taxNumber').value = customer.tax_number || '';
+    document.getElementById('creditLimit').value = customer.credit_limit || 0;
+    document.getElementById('address').value = customer.address || '';
+    document.getElementById('isActive').checked = customer.is_active;
+    
+    openCustomerModal();
+}
+
+document.getElementById('customerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('customerId').value;
+    const data = {
+        customer_code: document.getElementById('customerCode').value,
+        name: document.getElementById('customerName').value,
+        contact_person: document.getElementById('contactPerson').value,
+        phone: document.getElementById('phone').value,
+        mobile: document.getElementById('mobile').value,
+        email: document.getElementById('email').value,
+        address: document.getElementById('address').value,
+        tax_number: document.getElementById('taxNumber').value,
+        credit_limit: parseFloat(document.getElementById('creditLimit').value),
+        is_active: document.getElementById('isActive').checked
+    };
+    
+    if(!data.customer_code || !data.name) {
+        showError('يرجى إدخال الكود واسم العميل');
+        return;
+    }
+    
+    showLoader();
+    try {
+        if(id) {
+            await axios.put(`/people/api/customers/${id}`, data);
+            showSuccess('تم تحديث العميل');
+        } else {
+            await axios.post('/people/api/customers', data);
+            showSuccess('تم إضافة العميل');
+        }
+        closeCustomerModal();
+        await loadCustomers();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+});
+
+async function deleteCustomer(id) {
+    const confirmed = await confirmAction('هل أنت متأكد من حذف هذا العميل؟', 'حذف العميل');
+    if(!confirmed) return;
+    showLoader();
+    try {
+        await axios.delete(`/people/api/customers/${id}`);
+        showSuccess('تم حذف العميل');
+        await loadCustomers();
+    } catch(e) { showError(e.response?.data?.error || 'حدث خطأ'); }
+    hideLoader();
+}
+
+document.getElementById('searchInput').addEventListener('input', renderTable);
+
+function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m) { if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m; }); }
+
+loadCustomers();
+</script>
+{% endblock %}

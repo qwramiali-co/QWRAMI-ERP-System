@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}إعدادات النظام - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}cog{% endblock %}
+
+{% block page_title %}إعدادات النظام{% endblock %}
+
+{% block breadcrumb %}الإدارة / إعدادات النظام{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-xl font-bold text-gray-800">
+            <i class="fas fa-cog text-yellow-500 ml-2"></i> 
+            إعدادات النظام
+        </h2>
+        <div class="flex gap-2">
+            <button onclick="resetToDefault()" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg text-gray-700 transition">
+                <i class="fas fa-undo-alt ml-2"></i> استعادة الافتراضي
+            </button>
+            <button onclick="saveSettings()" class="btn-gradient px-4 py-2 rounded-lg text-white">
+                <i class="fas fa-save ml-2"></i> حفظ الإعدادات
+            </button>
+        </div>
+    </div>
+
+    <form id="settingsForm" class="space-y-8">
+        <!-- الإعدادات العامة -->
+        <div>
+            <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4">
+                <i class="fas fa-building text-blue-500 ml-2"></i> الإعدادات العامة
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label class="form-label">اسم الشركة</label><input type="text" id="company_name" class="form-input" placeholder="اسم الشركة"></div>
+                <div><label class="form-label">عنوان الشركة</label><input type="text" id="company_address" class="form-input" placeholder="العنوان"></div>
+                <div><label class="form-label">رقم الهاتف</label><input type="tel" id="company_phone" class="form-input" placeholder="رقم الهاتف"></div>
+                <div><label class="form-label">البريد الإلكتروني</label><input type="email" id="company_email" class="form-input" placeholder="email@company.com"></div>
+                <div><label class="form-label">الرقم الضريبي</label><input type="text" id="company_tax_number" class="form-input" placeholder="الرقم الضريبي"></div>
+                <div><label class="form-label">لغة النظام</label><select id="system_language" class="form-input"><option value="ar">العربية</option><option value="en">English</option></select></div>
+                <div><label class="form-label">تنسيق التاريخ</label><select id="date_format" class="form-input"><option value="YYYY-MM-DD">YYYY-MM-DD</option><option value="DD/MM/YYYY">DD/MM/YYYY</option></select></div>
+            </div>
+        </div>
+
+        <!-- إعدادات الفواتير -->
+        <div>
+            <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4">
+                <i class="fas fa-file-invoice text-green-500 ml-2"></i> إعدادات الفواتير
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label class="form-label">العملة الافتراضية</label><select id="default_currency" class="form-input"></select></div>
+                <div><label class="form-label">نسبة الضريبة (%)</label><input type="number" id="tax_rate" class="form-input" step="0.01"></div>
+                <div><label class="form-label">بادئة رقم الفاتورة</label><input type="text" id="invoice_prefix" class="form-input" placeholder="INV-"></div>
+                <div><label class="form-label">بادئة رقم أمر الشراء</label><input type="text" id="purchase_prefix" class="form-input" placeholder="PO-"></div>
+            </div>
+        </div>
+
+        <!-- إعدادات الإشعارات والأمان -->
+        <div>
+            <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4">
+                <i class="fas fa-bell text-orange-500 ml-2"></i> الإشعارات والأمان
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label class="flex items-center gap-2"><input type="checkbox" id="notify_low_stock" class="w-4 h-4 text-emerald-500 rounded"><span>تنبيه عند انخفاض المخزون</span></label></div>
+                <div><label class="flex items-center gap-2"><input type="checkbox" id="auto_backup" class="w-4 h-4 text-emerald-500 rounded"><span>النسخ الاحتياطي التلقائي</span></label></div>
+                <div><label class="form-label">مدة جلسة العمل (دقائق)</label><input type="number" id="session_timeout" class="form-input" min="5" max="480"></div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+let currencies = [];
+let settings = {};
+
+function getAuthHeaders() {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/login';
+        return null;
+    }
+    return { 'Authorization': `Bearer ${token}` };
+}
+
+async function loadCurrencies() {
+    const headers = getAuthHeaders();
+    if (!headers) return;
+    
+    try {
+        const res = await axios.get('/admin/api/currencies/active', { headers });
+        currencies = res.data;
+        const select = document.getElementById('default_currency');
+        select.innerHTML = currencies.map(c => `<option value="${c.code}">${c.code} - ${c.name}</option>`).join('');
+    } catch(e) {
+        console.error(e);
+        if(e.response && e.response.status === 401) {
+            localStorage.removeItem('access_token');
+            window.location.href = '/login';
+        }
+    }
+}
+
+async function loadSettings() {
+    const headers = getAuthHeaders();
+    if (!headers) return;
+    
+    try {
+        const res = await axios.get('/admin/api/settings', { headers });
+        settings = res.data;
+        
+        document.getElementById('company_name').value = settings.company_name?.value || '';
+        document.getElementById('company_address').value = settings.company_address?.value || '';
+        document.getElementById('company_phone').value = settings.company_phone?.value || '';
+        document.getElementById('company_email').value = settings.company_email?.value || '';
+        document.getElementById('company_tax_number').value = settings.company_tax_number?.value || '';
+        document.getElementById('system_language').value = settings.system_language?.value || 'ar';
+        document.getElementById('date_format').value = settings.date_format?.value || 'YYYY-MM-DD';
+        document.getElementById('tax_rate').value = settings.tax_rate?.value || 15;
+        document.getElementById('invoice_prefix').value = settings.invoice_prefix?.value || 'INV-';
+        document.getElementById('purchase_prefix').value = settings.purchase_prefix?.value || 'PO-';
+        document.getElementById('notify_low_stock').checked = settings.notify_low_stock?.value === 'true';
+        document.getElementById('auto_backup').checked = settings.auto_backup?.value === 'true';
+        document.getElementById('session_timeout').value = settings.session_timeout?.value || 60;
+        
+        if(settings.default_currency?.value) {
+            document.getElementById('default_currency').value = settings.default_currency.value;
+        }
+    } catch(e) {
+        console.error(e);
+        if(e.response && e.response.status === 401) {
+            localStorage.removeItem('access_token');
+            window.location.href = '/login';
+        }
+    }
+}
+
+async function saveSettings() {
+    const headers = getAuthHeaders();
+    if (!headers) return;
+    
+    const data = {
+        company_name: document.getElementById('company_name').value,
+        company_address: document.getElementById('company_address').value,
+        company_phone: document.getElementById('company_phone').value,
+        company_email: document.getElementById('company_email').value,
+        company_tax_number: document.getElementById('company_tax_number').value,
+        system_language: document.getElementById('system_language').value,
+        date_format: document.getElementById('date_format').value,
+        default_currency: document.getElementById('default_currency').value,
+        tax_rate: parseFloat(document.getElementById('tax_rate').value),
+        invoice_prefix: document.getElementById('invoice_prefix').value,
+        purchase_prefix: document.getElementById('purchase_prefix').value,
+        notify_low_stock: document.getElementById('notify_low_stock').checked,
+        auto_backup: document.getElementById('auto_backup').checked,
+        session_timeout: parseInt(document.getElementById('session_timeout').value)
+    };
+    
+    showLoader();
+    try {
+        await axios.post('/admin/api/settings', data, { headers });
+        showSuccess('تم حفظ الإعدادات بنجاح');
+        await loadSettings();
+    } catch(e) {
+        if(e.response && e.response.status === 401) {
+            localStorage.removeItem('access_token');
+            window.location.href = '/login';
+        } else {
+            showError('حدث خطأ في حفظ الإعدادات');
+        }
+    }
+    hideLoader();
+}
+
+async function resetToDefault() {
+    const headers = getAuthHeaders();
+    if (!headers) return;
+    
+    const confirmed = await confirmAction('استعادة الإعدادات الافتراضية؟ سيتم فقدان التغييرات الحالية.', 'تأكيد');
+    if(!confirmed) return;
+    
+    showLoader();
+    try {
+        await axios.post('/admin/api/settings/initialize', {}, { headers });
+        showSuccess('تم استعادة الإعدادات الافتراضية');
+        await loadSettings();
+    } catch(e) {
+        if(e.response && e.response.status === 401) {
+            localStorage.removeItem('access_token');
+            window.location.href = '/login';
+        } else {
+            showError('حدث خطأ');
+        }
+    }
+    hideLoader();
+}
+
+if (localStorage.getItem('access_token')) {
+    loadCurrencies();
+    loadSettings();
+} else {
+    window.location.href = '/login';
+}
+</script>
+{% endblock %}

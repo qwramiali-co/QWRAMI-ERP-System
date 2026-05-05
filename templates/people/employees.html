@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}الموظفين - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}user-tie{% endblock %}
+
+{% block page_title %}الموظفين{% endblock %}
+
+{% block breadcrumb %}إدارة الأشخاص / الموظفين{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-user-tie text-cyan-500 ml-2"></i> قائمة الموظفين</h2>
+        <div class="flex gap-3"><div class="relative"><i class="fas fa-search absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i><input type="text" id="searchInput" placeholder="بحث..." class="pr-9 pl-4 py-2 border rounded-xl w-64"></div><button onclick="openEmployeeModal()" class="btn-gradient px-4 py-2 rounded-lg text-white flex items-center gap-2"><i class="fas fa-plus-circle"></i> موظف جديد</button></div>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">إجمالي الموظفين</p><p id="totalEmployees" class="text-2xl font-bold text-gray-800">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">موظفون نشطون</p><p id="activeEmployees" class="text-2xl font-bold text-green-600">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">إجمالي الرواتب</p><p id="totalSalary" class="text-2xl font-bold text-blue-600">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">متوسط الراتب</p><p id="avgSalary" class="text-2xl font-bold text-purple-600">0</p></div>
+    </div>
+
+    <div class="overflow-x-auto"><table class="data-table w-full"><thead><tr><th>الكود</th><th>الموظف</th><th>المنصب</th><th>القسم</th><th>رقم الجوال</th><th>الراتب</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody id="employeesTable"><tr><td colspan="8" class="text-center py-12"><i class="fas fa-spinner fa-pulse"></i> جاري التحميل...</td></tr></tbody></table></div>
+</div>
+
+<div id="employeeModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4"><div class="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto"><div class="sticky top-0 bg-white border-b p-5 flex justify-between"><h3 id="modalTitle"><i class="fas fa-user-plus text-cyan-500 ml-2"></i> إضافة موظف جديد</h3><button onclick="closeEmployeeModal()"><i class="fas fa-times text-xl"></i></button></div><form id="employeeForm" class="p-6 space-y-4"><input type="hidden" id="employeeId"><div class="grid grid-cols-1 md:grid-cols-3 gap-4"><div><label>كود الموظف</label><input type="text" id="employeeCode" class="form-input"></div><div><label>الاسم الكامل *</label><input type="text" id="fullName" class="form-input" required></div><div><label>رقم الهوية</label><input type="text" id="nationalId" class="form-input"></div><div><label>المنصب</label><input type="text" id="position" class="form-input"></div><div><label>القسم</label><input type="text" id="department" class="form-input"></div><div><label>تاريخ التعيين</label><input type="date" id="hireDate" class="form-input"></div><div><label>رقم الجوال</label><input type="tel" id="mobile" class="form-input"></div><div><label>رقم الهاتف</label><input type="tel" id="phone" class="form-input"></div><div><label>البريد الإلكتروني</label><input type="email" id="email" class="form-input"></div><div><label>الراتب الأساسي</label><input type="number" id="salary" class="form-input" step="0.01"></div><div><label>الحساب البنكي</label><input type="text" id="bankAccount" class="form-input"></div><div><label>جهة الطوارئ</label><input type="text" id="emergencyContact" class="form-input"></div><div><label>رقم الطوارئ</label><input type="tel" id="emergencyPhone" class="form-input"></div><div class="md:col-span-3"><label>العنوان</label><textarea id="address" rows="2" class="form-input"></textarea></div><div class="md:col-span-3"><label>ملاحظات</label><textarea id="notes" rows="2" class="form-input"></textarea></div><div><label class="flex items-center gap-2"><input type="checkbox" id="isActive" checked><span>موظف نشط</span></label></div><div><label>ربط بحساب مستخدم</label><select id="userId" class="form-input"><option value="">-- غير مرتبط --</option></select></div></div><div class="flex justify-end gap-3 pt-4"><button type="button" onclick="closeEmployeeModal()">إلغاء</button><button type="submit" class="btn-gradient">حفظ</button></div></form></div></div>
+
+<script>
+let employees = [], users = [];
+
+async function loadEmployees() { try { const res = await axios.get('/people/api/employees'); employees = res.data; renderTable(); updateStats(); } catch(e) {} }
+async function loadUsers() { try { const res = await axios.get('/people/api/users'); users = res.data; const select = document.getElementById('userId'); select.innerHTML = '<option value="">-- غير مرتبط --</option>' + users.filter(u => !u.employee).map(u => `<option value="${u.id}">${u.full_name} (${u.username})</option>`).join(''); } catch(e) {} }
+
+function renderTable() {
+    const tbody = document.getElementById('employeesTable');
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    let filtered = employees.filter(e => e.full_name.toLowerCase().includes(searchTerm) || e.employee_code.toLowerCase().includes(searchTerm));
+    if(filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="8" class="text-center py-12"><i class="fas fa-inbox"></i> لا يوجد موظفين</td></tr>'; return; }
+    tbody.innerHTML = filtered.map(e => `<tr><td>${e.employee_code}</td><td><div class="flex items-center gap-3"><div class="w-10 h-10 bg-cyan-100 rounded-xl flex items-center justify-center"><i class="fas fa-user-circle text-cyan-600"></i></div><div><p class="font-semibold">${escapeHtml(e.full_name)}</p><p class="text-xs text-gray-500">${e.position || '-'}</p></div></div></td><td>${e.position || '-'}</td><td>${e.department || '-'}</td><td>${e.mobile || '-'}</td><td class="font-semibold text-emerald-600">${formatCurrency(e.salary)}</td><td>${e.is_active ? '<span class="status-badge status-paid">نشط</span>' : '<span class="status-badge status-pending">غير نشط</span>'}</td><td><button onclick="editEmployee(${e.id})" class="text-blue-500"><i class="fas fa-edit"></i></button> <button onclick="deleteEmployee(${e.id})" class="text-red-500"><i class="fas fa-trash"></i></button></td></tr>`).join('');
+}
+
+function updateStats() {
+    document.getElementById('totalEmployees').textContent = employees.length;
+    document.getElementById('activeEmployees').textContent = employees.filter(e => e.is_active).length;
+    const totalSalary = employees.reduce((sum, e) => sum + (e.salary || 0), 0);
+    document.getElementById('totalSalary').textContent = formatCurrency(totalSalary);
+    document.getElementById('avgSalary').textContent = formatCurrency(totalSalary / (employees.length || 1));
+}
+
+function openEmployeeModal() { document.getElementById('employeeForm').reset(); document.getElementById('employeeId').value = ''; document.getElementById('isActive').checked = true; document.getElementById('employeeModal').style.display = 'flex'; document.getElementById('employeeModal').classList.remove('hidden'); }
+function closeEmployeeModal() { document.getElementById('employeeModal').style.display = 'none'; document.getElementById('employeeModal').classList.add('hidden'); }
+
+async function editEmployee(id) { const e = employees.find(e => e.id === id); if(!e) return; document.getElementById('modalTitle').innerHTML = '<i class="fas fa-user-edit text-cyan-500 ml-2"></i> تعديل الموظف'; document.getElementById('employeeId').value = e.id; document.getElementById('employeeCode').value = e.employee_code; document.getElementById('fullName').value = e.full_name; document.getElementById('nationalId').value = e.national_id || ''; document.getElementById('position').value = e.position || ''; document.getElementById('department').value = e.department || ''; document.getElementById('hireDate').value = e.hire_date; document.getElementById('mobile').value = e.mobile || ''; document.getElementById('phone').value = e.phone || ''; document.getElementById('email').value = e.email || ''; document.getElementById('salary').value = e.salary; document.getElementById('bankAccount').value = e.bank_account || ''; document.getElementById('emergencyContact').value = e.emergency_contact || ''; document.getElementById('emergencyPhone').value = e.emergency_phone || ''; document.getElementById('address').value = e.address || ''; document.getElementById('notes').value = e.notes || ''; document.getElementById('isActive').checked = e.is_active; if(e.user_id) document.getElementById('userId').value = e.user_id; openEmployeeModal(); }
+
+document.getElementById('employeeForm').addEventListener('submit', async (e) => { e.preventDefault(); const id = document.getElementById('employeeId').value; const data = { employee_code: document.getElementById('employeeCode').value, full_name: document.getElementById('fullName').value, national_id: document.getElementById('nationalId').value, position: document.getElementById('position').value, department: document.getElementById('department').value, hire_date: document.getElementById('hireDate').value, phone: document.getElementById('phone').value, mobile: document.getElementById('mobile').value, email: document.getElementById('email').value, address: document.getElementById('address').value, salary: parseFloat(document.getElementById('salary').value), bank_account: document.getElementById('bankAccount').value, emergency_contact: document.getElementById('emergencyContact').value, emergency_phone: document.getElementById('emergencyPhone').value, notes: document.getElementById('notes').value, is_active: document.getElementById('isActive').checked, user_id: document.getElementById('userId').value || null }; if(!data.full_name) { showError('يرجى إدخال اسم الموظف'); return; } showLoader(); try { if(id) await axios.put(`/people/api/employees/${id}`, data); else await axios.post('/people/api/employees', data); showSuccess(id ? 'تم تحديث الموظف' : 'تم إضافة الموظف'); closeEmployeeModal(); await loadEmployees(); } catch(e) { showError(e.response?.data?.error || 'حدث خطأ'); } hideLoader(); });
+
+async function deleteEmployee(id) { if(!await confirmAction('حذف هذا الموظف؟')) return; showLoader(); try { await axios.delete(`/people/api/employees/${id}`); showSuccess('تم الحذف'); await loadEmployees(); } catch(e) { showError('خطأ'); } hideLoader(); }
+
+document.getElementById('searchInput').addEventListener('input', renderTable);
+function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m) { return m==='&'?'&amp;':m==='<'?'&lt;':'&gt;'; }); }
+loadEmployees(); loadUsers();
+</script>
+{% endblock %}

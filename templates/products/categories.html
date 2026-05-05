@@ -1,0 +1,380 @@
+{% extends "base.html" %}
+
+{% block title %}التصنيفات - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}tags{% endblock %}
+
+{% block page_title %}التصنيفات{% endblock %}
+
+{% block breadcrumb %}المنتجات / التصنيفات{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <h2 class="text-xl font-bold text-gray-800">
+            <i class="fas fa-tags text-emerald-500 ml-2"></i> 
+            إدارة تصنيفات المنتجات
+        </h2>
+        <button onclick="openCategoryModal()" class="btn-gradient px-4 py-2 rounded-lg text-white flex items-center gap-2">
+            <i class="fas fa-plus-circle"></i> تصنيف جديد
+        </button>
+    </div>
+
+    <!-- إحصائيات -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">إجمالي التصنيفات</p>
+            <p id="totalCategories" class="text-2xl font-bold text-gray-800">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">تصنيفات رئيسية</p>
+            <p id="parentCategories" class="text-2xl font-bold text-blue-600">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">تصنيفات فرعية</p>
+            <p id="childCategories" class="text-2xl font-bold text-purple-600">0</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <p class="text-gray-500 text-xs">أكثر تصنيف</p>
+            <p id="topCategory" class="text-sm font-semibold text-emerald-600">-</p>
+        </div>
+    </div>
+
+    <!-- شجرة التصنيفات -->
+    <div class="border rounded-xl overflow-hidden">
+        <div class="bg-gray-50 px-4 py-3 border-b">
+            <h3 class="font-semibold text-gray-700">
+                <i class="fas fa-sitemap text-emerald-500 ml-2"></i> هيكل التصنيفات
+            </h3>
+        </div>
+        <div id="categoriesTree" class="p-4 space-y-2 max-h-96 overflow-y-auto">
+            <div class="text-center py-12 text-gray-400">
+                <i class="fas fa-spinner fa-pulse text-2xl"></i>
+                <p class="mt-2">جاري التحميل...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- مودال إضافة/تعديل تصنيف -->
+<div id="categoryModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md">
+        <div class="border-b p-5 flex justify-between items-center">
+            <h3 class="text-xl font-bold" id="modalTitle">
+                <i class="fas fa-tag text-emerald-500 ml-2"></i> إضافة تصنيف جديد
+            </h3>
+            <button onclick="closeCategoryModal()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <form id="categoryForm" class="p-6 space-y-4">
+            <input type="hidden" id="categoryId">
+            
+            <div>
+                <label class="form-label">اسم التصنيف *</label>
+                <input type="text" id="categoryName" class="form-input" required placeholder="اسم التصنيف">
+            </div>
+            <div>
+                <label class="form-label">التصنيف الأب</label>
+                <select id="parentCategory" class="form-input">
+                    <option value="">-- لا يوجد (تصنيف رئيسي) --</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">وصف التصنيف</label>
+                <textarea id="categoryDescription" rows="3" class="form-input" placeholder="وصف التصنيف..."></textarea>
+            </div>
+            
+            <div class="flex justify-end gap-3 pt-4 border-t">
+                <button type="button" onclick="closeCategoryModal()" class="px-5 py-2 border rounded-xl text-gray-600 hover:bg-gray-50">
+                    إلغاء
+                </button>
+                <button type="submit" class="btn-gradient px-6 py-2 rounded-xl">
+                    <i class="fas fa-save ml-2"></i> حفظ
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- مودال حذف -->
+<div id="deleteModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 text-center">
+        <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fas fa-trash-alt text-red-500 text-3xl"></i>
+        </div>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">حذف التصنيف</h3>
+        <p id="deleteMessage" class="text-gray-500 mb-6">هل أنت متأكد من حذف هذا التصنيف؟</p>
+        <div class="flex gap-3">
+            <button onclick="closeDeleteModal()" class="flex-1 px-4 py-2 border rounded-xl text-gray-600 hover:bg-gray-50">
+                إلغاء
+            </button>
+            <button id="confirmDeleteBtn" class="flex-1 px-4 py-2 bg-red-500 text-white rounded-xl hover:bg-red-600">
+                حذف
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+let categories = [];
+let deleteCategoryId = null;
+
+// تحميل التصنيفات
+async function loadCategories() {
+    try {
+        const res = await axios.get('/products/api/categories');
+        categories = res.data;
+        renderCategoriesTree();
+        await loadStats();
+        await loadParentSelect();
+    } catch(e) {
+        console.error(e);
+        document.getElementById('categoriesTree').innerHTML = `
+            <div class="text-center py-8 text-red-500">
+                <i class="fas fa-exclamation-circle text-2xl"></i>
+                <p class="mt-2">حدث خطأ في تحميل التصنيفات</p>
+            </div>
+        `;
+    }
+}
+
+// عرض شجرة التصنيفات
+function renderCategoriesTree() {
+    const container = document.getElementById('categoriesTree');
+    
+    if(categories.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-12 text-gray-400">
+                <i class="fas fa-folder-open text-4xl mb-2"></i>
+                <p>لا توجد تصنيفات</p>
+                <p class="text-sm mt-1">انقر على "تصنيف جديد" لإضافة تصنيف</p>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = categories.map(cat => renderCategoryNode(cat)).join('');
+}
+
+function renderCategoryNode(category, level = 0) {
+    const margin = level * 30;
+    const hasChildren = category.children && category.children.length > 0;
+    const childrenHtml = hasChildren ? category.children.map(child => renderCategoryNode(child, level + 1)).join('') : '';
+    
+    // عدد المنتجات في هذا التصنيف
+    const productCount = category.products_count || 0;
+    
+    return `
+        <div class="category-item border-b border-gray-100">
+            <div class="flex items-center justify-between py-3 hover:bg-gray-50 transition rounded-lg" style="margin-right: ${margin}px">
+                <div class="flex items-center gap-3 flex-1">
+                    ${hasChildren ? 
+                        `<button onclick="toggleChildren(${category.id})" class="text-gray-400 hover:text-gray-600 transition">
+                            <i id="toggle-icon-${category.id}" class="fas fa-chevron-down text-xs"></i>
+                        </button>` : 
+                        `<div class="w-4"></div>`
+                    }
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center ${hasChildren ? 'bg-emerald-100 text-emerald-600' : 'bg-gray-100 text-gray-500'}">
+                        <i class="fas ${hasChildren ? 'fa-folder-open' : 'fa-tag'}"></i>
+                    </div>
+                    <div>
+                        <span class="font-semibold text-gray-800">${escapeHtml(category.name)}</span>
+                        ${productCount > 0 ? `<span class="text-xs text-gray-400 mr-2">(${productCount} منتج)</span>` : ''}
+                        ${category.description ? `<p class="text-xs text-gray-400 mt-0.5">${escapeHtml(category.description.substring(0, 50))}${category.description.length > 50 ? '...' : ''}</p>` : ''}
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="editCategory(${category.id})" class="text-blue-500 hover:text-blue-700 transition p-1" title="تعديل">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button onclick="openDeleteModal(${category.id}, '${escapeHtml(category.name)}', ${hasChildren}, ${productCount})" class="text-red-500 hover:text-red-700 transition p-1" title="حذف">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="children-${category.id}" class="children-container">
+                ${childrenHtml}
+            </div>
+        </div>
+    `;
+}
+
+function toggleChildren(categoryId) {
+    const container = document.getElementById(`children-${categoryId}`);
+    const icon = document.getElementById(`toggle-icon-${categoryId}`);
+    
+    if(container.style.display === 'none') {
+        container.style.display = 'block';
+        icon.classList.remove('fa-chevron-left');
+        icon.classList.add('fa-chevron-down');
+    } else {
+        container.style.display = 'none';
+        icon.classList.remove('fa-chevron-down');
+        icon.classList.add('fa-chevron-left');
+    }
+}
+
+// تحميل الإحصائيات
+async function loadStats() {
+    try {
+        const res = await axios.get('/products/api/categories/stats');
+        const stats = res.data;
+        document.getElementById('totalCategories').textContent = stats.total;
+        document.getElementById('parentCategories').textContent = stats.parent_categories;
+        document.getElementById('childCategories').textContent = stats.child_categories;
+        if(stats.top_category) {
+            document.getElementById('topCategory').innerHTML = `${stats.top_category} <span class="text-xs">(${stats.top_category_count})</span>`;
+        } else {
+            document.getElementById('topCategory').textContent = '-';
+        }
+    } catch(e) { console.error(e); }
+}
+
+// تحميل قائمة التصنيفات الأب للـ select
+async function loadParentSelect() {
+    try {
+        const res = await axios.get('/products/api/categories/flat');
+        const allCategories = res.data;
+        const select = document.getElementById('parentCategory');
+        const currentId = document.getElementById('categoryId').value;
+        
+        select.innerHTML = '<option value="">-- لا يوجد (تصنيف رئيسي) --</option>';
+        
+        allCategories.forEach(cat => {
+            // منع جعل التصنيف أباً لنفسه
+            if(currentId && parseInt(currentId) === cat.id) return;
+            select.innerHTML += `<option value="${cat.id}">${'— '.repeat(cat.level || 0)}${cat.name}</option>`;
+        });
+    } catch(e) { console.error(e); }
+}
+
+// فتح مودال الإضافة
+function openCategoryModal() {
+    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-tag text-emerald-500 ml-2"></i> إضافة تصنيف جديد';
+    document.getElementById('categoryForm').reset();
+    document.getElementById('categoryId').value = '';
+    document.getElementById('categoryModal').classList.remove('hidden');
+    document.getElementById('categoryModal').style.display = 'flex';
+    loadParentSelect();
+}
+
+function closeCategoryModal() {
+    document.getElementById('categoryModal').classList.add('hidden');
+    document.getElementById('categoryModal').style.display = 'none';
+}
+
+// تعديل تصنيف
+async function editCategory(id) {
+    try {
+        const res = await axios.get(`/products/api/categories/${id}`);
+        const category = res.data;
+        
+        document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit text-emerald-500 ml-2"></i> تعديل التصنيف';
+        document.getElementById('categoryId').value = category.id;
+        document.getElementById('categoryName').value = category.name;
+        document.getElementById('categoryDescription').value = category.description || '';
+        document.getElementById('parentCategory').value = category.parent_id || '';
+        
+        await loadParentSelect();
+        document.getElementById('categoryModal').classList.remove('hidden');
+        document.getElementById('categoryModal').style.display = 'flex';
+    } catch(e) {
+        showError('حدث خطأ في تحميل بيانات التصنيف');
+    }
+}
+
+// حفظ التصنيف
+document.getElementById('categoryForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const id = document.getElementById('categoryId').value;
+    const data = {
+        name: document.getElementById('categoryName').value.trim(),
+        parent_id: document.getElementById('parentCategory').value || null,
+        description: document.getElementById('categoryDescription').value
+    };
+    
+    if(!data.name) {
+        showError('يرجى إدخال اسم التصنيف');
+        return;
+    }
+    
+    showLoader();
+    try {
+        if(id) {
+            await axios.put(`/products/api/categories/${id}`, data);
+            showSuccess('تم تحديث التصنيف');
+        } else {
+            await axios.post('/products/api/categories', data);
+            showSuccess('تم إضافة التصنيف');
+        }
+        closeCategoryModal();
+        await loadCategories();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ');
+    }
+    hideLoader();
+});
+
+// فتح مودال الحذف
+function openDeleteModal(id, name, hasChildren, productCount) {
+    deleteCategoryId = id;
+    let message = `هل أنت متأكد من حذف التصنيف "${name}"؟`;
+    
+    if(hasChildren) {
+        message = `⚠️ لا يمكن حذف التصنيف "${name}" لأنه يحتوي على تصنيفات فرعية. قم بحذف التصنيفات الفرعية أولاً.`;
+        document.getElementById('confirmDeleteBtn').disabled = true;
+        document.getElementById('confirmDeleteBtn').classList.add('opacity-50', 'cursor-not-allowed');
+    } else if(productCount > 0) {
+        message = `⚠️ لا يمكن حذف التصنيف "${name}" لأنه يحتوي على ${productCount} منتج(منتجات). قم بنقل المنتجات إلى تصنيف آخر أولاً.`;
+        document.getElementById('confirmDeleteBtn').disabled = true;
+        document.getElementById('confirmDeleteBtn').classList.add('opacity-50', 'cursor-not-allowed');
+    } else {
+        document.getElementById('confirmDeleteBtn').disabled = false;
+        document.getElementById('confirmDeleteBtn').classList.remove('opacity-50', 'cursor-not-allowed');
+    }
+    
+    document.getElementById('deleteMessage').textContent = message;
+    document.getElementById('deleteModal').classList.remove('hidden');
+    document.getElementById('deleteModal').style.display = 'flex';
+}
+
+function closeDeleteModal() {
+    deleteCategoryId = null;
+    document.getElementById('deleteModal').classList.add('hidden');
+    document.getElementById('deleteModal').style.display = 'none';
+}
+
+// تأكيد الحذف
+document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+    if(!deleteCategoryId) return;
+    
+    showLoader();
+    try {
+        await axios.delete(`/products/api/categories/${deleteCategoryId}`);
+        showSuccess('تم حذف التصنيف');
+        closeDeleteModal();
+        await loadCategories();
+    } catch(e) {
+        showError(e.response?.data?.error || 'حدث خطأ في الحذف');
+    }
+    hideLoader();
+});
+
+function escapeHtml(str) {
+    if(!str) return '';
+    return str.replace(/[&<>]/g, function(m) {
+        if(m === '&') return '&amp;';
+        if(m === '<') return '&lt;';
+        if(m === '>') return '&gt;';
+        return m;
+    });
+}
+
+// تهيئة الصفحة
+loadCategories();
+</script>
+{% endblock %}

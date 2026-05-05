@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}المستخدمين - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}user-shield{% endblock %}
+
+{% block page_title %}المستخدمين{% endblock %}
+
+{% block breadcrumb %}إدارة الأشخاص / المستخدمين{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6">
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-user-shield text-cyan-500 ml-2"></i> قائمة المستخدمين</h2>
+        <button onclick="openUserModal()" class="btn-gradient px-4 py-2 rounded-lg text-white flex items-center gap-2"><i class="fas fa-plus-circle"></i> مستخدم جديد</button>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">إجمالي المستخدمين</p><p id="totalUsers" class="text-2xl font-bold text-gray-800">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">مستخدمون نشطون</p><p id="activeUsers" class="text-2xl font-bold text-green-600">0</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">آخر تسجيل دخول</p><p id="lastLogin" class="text-sm font-semibold text-blue-600">-</p></div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center"><p class="text-gray-500 text-xs">عدد الأدوار</p><p id="totalRoles" class="text-2xl font-bold text-purple-600">0</p></div>
+    </div>
+
+    <div class="overflow-x-auto"><table class="data-table w-full"><thead><tr><th>اسم المستخدم</th><th>الاسم الكامل</th><th>البريد الإلكتروني</th><th>الدور</th><th>آخر تسجيل دخول</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody id="usersTable"><tr><td colspan="7" class="text-center py-12"><i class="fas fa-spinner fa-pulse"></i> جاري التحميل...</td></tr></tbody></table></div>
+</div>
+
+<div id="userModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4"><div class="bg-white rounded-2xl w-full max-w-lg"><div class="border-b p-5 flex justify-between"><h3 id="modalTitle"><i class="fas fa-user-plus text-cyan-500 ml-2"></i> إضافة مستخدم جديد</h3><button onclick="closeUserModal()"><i class="fas fa-times"></i></button></div><form id="userForm" class="p-6 space-y-4"><input type="hidden" id="userId"><div><label>اسم المستخدم *</label><input type="text" id="username" class="form-input" required></div><div><label>الاسم الكامل</label><input type="text" id="fullName" class="form-input"></div><div><label>البريد الإلكتروني</label><input type="email" id="email" class="form-input"></div><div><label>الدور *</label><select id="roleId" class="form-input" required></select></div><div><label>كلمة المرور <span id="passwordRequired" class="text-red-500 text-sm">*</span></label><input type="password" id="password" class="form-input"><p class="text-xs text-gray-500 mt-1">اتركه فارغاً للحفاظ على كلمة المرور الحالية (عند التعديل)</p></div><div><label class="flex items-center gap-2"><input type="checkbox" id="isActive" checked><span>حساب نشط</span></label></div><div class="flex justify-end gap-3 pt-4"><button type="button" onclick="closeUserModal()">إلغاء</button><button type="submit" class="btn-gradient">حفظ</button></div></form></div></div>
+
+<script>
+let users = [], roles = [];
+
+async function loadUsers() { try { const res = await axios.get('/people/api/users'); users = res.data; renderTable(); updateStats(); } catch(e) {} }
+async function loadRoles() { try { const res = await axios.get('/people/api/roles'); roles = res.data; const select = document.getElementById('roleId'); select.innerHTML = roles.map(r => `<option value="${r.id}">${r.name}</option>`).join(''); document.getElementById('totalRoles').textContent = roles.length; } catch(e) {} }
+
+function renderTable() {
+    const tbody = document.getElementById('usersTable');
+    if(users.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-12"><i class="fas fa-inbox"></i> لا يوجد مستخدمين</td></tr>'; return; }
+    tbody.innerHTML = users.map(u => `<tr><td><div class="flex items-center gap-3"><div class="w-10 h-10 bg-cyan-100 rounded-xl flex items-center justify-center"><i class="fas fa-user-shield text-cyan-600"></i></div><div><p class="font-semibold">${escapeHtml(u.username)}</p></div></div></td><td>${u.full_name || '-'}</td><td>${u.email || '-'}</td><td><span class="px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs">${u.role || '-'}</span></td><td>${formatDateTime(u.last_login)}</td><td>${u.is_active ? '<span class="status-badge status-paid">نشط</span>' : '<span class="status-badge status-pending">غير نشط</span>'}</td><td><button onclick="editUser(${u.id})" class="text-blue-500"><i class="fas fa-edit"></i></button> <button onclick="deleteUser(${u.id})" class="text-red-500"><i class="fas fa-trash"></i></button></td></tr>`).join('');
+}
+
+function updateStats() { document.getElementById('totalUsers').textContent = users.length; document.getElementById('activeUsers').textContent = users.filter(u => u.is_active).length; const lastLogin = users.filter(u => u.last_login).sort((a,b)=>new Date(b.last_login)-new Date(a.last_login))[0]; if(lastLogin) document.getElementById('lastLogin').textContent = formatDateTime(lastLogin.last_login); }
+
+function openUserModal() { document.getElementById('userForm').reset(); document.getElementById('userId').value = ''; document.getElementById('isActive').checked = true; document.getElementById('passwordRequired').style.display = 'inline'; document.getElementById('userModal').style.display = 'flex'; document.getElementById('userModal').classList.remove('hidden'); }
+function closeUserModal() { document.getElementById('userModal').style.display = 'none'; document.getElementById('userModal').classList.add('hidden'); }
+
+async function editUser(id) { const u = users.find(u => u.id === id); if(!u) return; document.getElementById('modalTitle').innerHTML = '<i class="fas fa-user-edit text-cyan-500 ml-2"></i> تعديل المستخدم'; document.getElementById('userId').value = u.id; document.getElementById('username').value = u.username; document.getElementById('fullName').value = u.full_name || ''; document.getElementById('email').value = u.email || ''; document.getElementById('roleId').value = u.role_id; document.getElementById('isActive').checked = u.is_active; document.getElementById('password').value = ''; document.getElementById('passwordRequired').style.display = 'none'; openUserModal(); }
+
+document.getElementById('userForm').addEventListener('submit', async (e) => { e.preventDefault(); const id = document.getElementById('userId').value; const data = { username: document.getElementById('username').value, full_name: document.getElementById('fullName').value, email: document.getElementById('email').value, role_id: parseInt(document.getElementById('roleId').value), is_active: document.getElementById('isActive').checked }; const password = document.getElementById('password').value; if(password) data.password = password; if(!data.username) { showError('يرجى إدخال اسم المستخدم'); return; } showLoader(); try { if(id) await axios.put(`/people/api/users/${id}`, data); else await axios.post('/people/api/users', data); showSuccess(id ? 'تم تحديث المستخدم' : 'تم إضافة المستخدم'); closeUserModal(); await loadUsers(); } catch(e) { showError(e.response?.data?.error || 'حدث خطأ'); } hideLoader(); });
+
+async function deleteUser(id) { if(!await confirmAction('حذف هذا المستخدم؟')) return; showLoader(); try { await axios.delete(`/people/api/users/${id}`); showSuccess('تم الحذف'); await loadUsers(); } catch(e) { showError(e.response?.data?.error || 'حدث خطأ'); } hideLoader(); }
+
+function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m) { return m==='&'?'&amp;':m==='<'?'&lt;':'&gt;'; }); }
+loadUsers(); loadRoles();
+</script>
+{% endblock %}

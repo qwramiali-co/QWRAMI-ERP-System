@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}المساعدة والدعم - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}question-circle{% endblock %}
+
+{% block page_title %}المساعدة والدعم{% endblock %}
+
+{% block breadcrumb %}الحساب / المساعدة والدعم{% endblock %}
+
+{% block content %}
+
+<div class="space-y-6">
+    
+    <!-- بطاقات المساعدة -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl shadow-md p-6 text-center hover:shadow-lg transition">
+            <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="bi bi-headset text-blue-600 text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-800">الدعم الفني</h3>
+            <p class="text-gray-500 text-sm mt-2">تواصل مع فريق الدعم للحصول على المساعدة</p>
+            <button onclick="showSupport()" class="mt-4 text-emerald-600 hover:text-emerald-700">
+                <i class="bi bi-envelope"></i> اتصل بنا
+            </button>
+        </div>
+        
+        <div class="bg-white rounded-2xl shadow-md p-6 text-center hover:shadow-lg transition">
+            <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="bi bi-file-text text-emerald-600 text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-800">دليل المستخدم</h3>
+            <p class="text-gray-500 text-sm mt-2">دليل شامل لاستخدام النظام</p>
+            <a href="#" class="mt-4 inline-block text-emerald-600 hover:text-emerald-700">
+                <i class="bi bi-download"></i> تحميل PDF
+            </a>
+        </div>
+        
+        <div class="bg-white rounded-2xl shadow-md p-6 text-center hover:shadow-lg transition">
+            <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="bi bi-play-circle text-purple-600 text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-800">فيديوهات تعليمية</h3>
+            <p class="text-gray-500 text-sm mt-2">شروحات فيديو لاستخدام النظام</p>
+            <a href="#" class="mt-4 inline-block text-emerald-600 hover:text-emerald-700">
+                <i class="bi bi-youtube"></i> مشاهدة
+            </a>
+        </div>
+    </div>
+    
+    <!-- الأسئلة الشائعة -->
+    <div class="bg-white rounded-2xl shadow-md p-6">
+        <h3 class="text-lg font-bold text-gray-800 border-b pb-3 mb-4">
+            <i class="bi bi-question-circle-fill text-emerald-500 ml-2"></i> الأسئلة الشائعة
+        </h3>
+        
+        <div class="space-y-3" id="faqList">
+            <div class="border rounded-xl overflow-hidden">
+                <button onclick="toggleFaq(1)" class="flex justify-between items-center w-full p-4 text-right hover:bg-gray-50 transition">
+                    <span class="font-semibold text-gray-800">كيف يمكنني إضافة منتج جديد؟</span>
+                    <i id="faq-icon-1" class="bi bi-chevron-down text-gray-400 transition"></i>
+                </button>
+                <div id="faq-1" class="hidden p-4 pt-0 text-gray-600 border-t">
+                    يمكنك إضافة منتج جديد من خلال الذهاب إلى قائمة المنتجات ثم الضغط على زر "منتج جديد". قم بإدخال بيانات المنتج (الاسم، السعر، المخزون) ثم اضغط حفظ.
+                </div>
+            </div>
+            
+            <div class="border rounded-xl overflow-hidden">
+                <button onclick="toggleFaq(2)" class="flex justify-between items-center w-full p-4 text-right hover:bg-gray-50 transition">
+                    <span class="font-semibold text-gray-800">كيف يمكنني إنشاء فاتورة بيع؟</span>
+                    <i id="faq-icon-2" class="bi bi-chevron-down text-gray-400 transition"></i>
+                </button>
+                <div id="faq-2" class="hidden p-4 pt-0 text-gray-600 border-t">
+                    انتقل إلى المبيعات > فواتير البيع، ثم اضغط "فاتورة جديدة". اختر العميل، أضف المنتجات، أدخل المبلغ المدفوع ثم اضغط حفظ.
+                </div>
+            </div>
+            
+            <div class="border rounded-xl overflow-hidden">
+                <button onclick="toggleFaq(3)" class="flex justify-between items-center w-full p-4 text-right hover:bg-gray-50 transition">
+                    <span class="font-semibold text-gray-800">كيف يمكنني عمل جرد للمخزون؟</span>
+                    <i id="faq-icon-3" class="bi bi-chevron-down text-gray-400 transition"></i>
+                </button>
+                <div id="faq-3" class="hidden p-4 pt-0 text-gray-600 border-t">
+                    انتقل إلى المخزون > جرد المخزون، ثم اضغط "جرد جديد". أدخل الكميات الفعلية للمنتجات ثم اضغط "اعتماد الجرد" لتحديث المخزون.
+                </div>
+            </div>
+            
+            <div class="border rounded-xl overflow-hidden">
+                <button onclick="toggleFaq(4)" class="flex justify-between items-center w-full p-4 text-right hover:bg-gray-50 transition">
+                    <span class="font-semibold text-gray-800">كيف يمكنني طباعة التقارير؟</span>
+                    <i id="faq-icon-4" class="bi bi-chevron-down text-gray-400 transition"></i>
+                </button>
+                <div id="faq-4" class="hidden p-4 pt-0 text-gray-600 border-t">
+                    في صفحة التقرير المطلوب، اضغط على زر "طباعة" في أعلى الصفحة. يمكنك أيضاً تصدير التقرير بصيغة Excel أو PDF.
+                </div>
+            </div>
+            
+            <div class="border rounded-xl overflow-hidden">
+                <button onclick="toggleFaq(5)" class="flex justify-between items-center w-full p-4 text-right hover:bg-gray-50 transition">
+                    <span class="font-semibold text-gray-800">كيف يمكنني إضافة مستخدم جديد؟</span>
+                    <i id="faq-icon-5" class="bi bi-chevron-down text-gray-400 transition"></i>
+                </button>
+                <div id="faq-5" class="hidden p-4 pt-0 text-gray-600 border-t">
+                    انتقل إلى إدارة الأشخاص > المستخدمين، ثم اضغط "مستخدم جديد". أدخل بيانات المستخدم واختر الدور المناسب ثم اضغط حفظ.
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- معلومات الاتصال -->
+    <div class="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl p-6">
+        <div class="text-center">
+            <h3 class="text-lg font-bold text-gray-800">لم تجد ما تبحث عنه؟</h3>
+            <p class="text-gray-600 mt-2">تواصل مع فريق الدعم وسنكون سعداء بمساعدتك</p>
+            <div class="flex justify-center gap-6 mt-4">
+                <div class="text-center">
+                    <i class="bi bi-envelope-fill text-emerald-600 text-xl"></i>
+                    <p class="text-sm text-gray-600 mt-1">support@alqwrami.com</p>
+                </div>
+                <div class="text-center">
+                    <i class="bi bi-telephone-fill text-emerald-600 text-xl"></i>
+                    <p class="text-sm text-gray-600 mt-1">+966 12 345 6789</p>
+                </div>
+                <div class="text-center">
+                    <i class="bi bi-whatsapp text-emerald-600 text-xl"></i>
+                    <p class="text-sm text-gray-600 mt-1">+966 50 123 4567</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- معلومات النظام -->
+    <div class="bg-white rounded-2xl shadow-md p-6">
+        <h3 class="text-lg font-bold text-gray-800 border-b pb-3 mb-4">
+            <i class="bi bi-info-circle-fill text-emerald-500 ml-2"></i> معلومات النظام
+        </h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div>
+                <p class="text-gray-500 text-sm">إصدار النظام</p>
+                <p class="font-semibold text-gray-800">v2.0.0</p>
+            </div>
+            <div>
+                <p class="text-gray-500 text-sm">آخر تحديث</p>
+                <p class="font-semibold text-gray-800">2024-01-15</p>
+            </div>
+            <div>
+                <p class="text-gray-500 text-sm">قاعدة البيانات</p>
+                <p class="font-semibold text-gray-800">SQLite / MySQL</p>
+            </div>
+            <div>
+                <p class="text-gray-500 text-sm">المطور</p>
+                <p class="font-semibold text-gray-800">القورمي لتقنية المعلومات</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleFaq(id) {
+    const answer = document.getElementById(`faq-${id}`);
+    const icon = document.getElementById(`faq-icon-${id}`);
+    
+    if(answer.classList.contains('hidden')) {
+        answer.classList.remove('hidden');
+        icon.classList.remove('bi-chevron-down');
+        icon.classList.add('bi-chevron-up');
+    } else {
+        answer.classList.add('hidden');
+        icon.classList.remove('bi-chevron-up');
+        icon.classList.add('bi-chevron-down');
+    }
+}
+
+function showSupport() {
+    Swal.fire({
+        title: 'تواصل مع الدعم الفني',
+        html: `
+            <div class="text-right">
+                <p class="mb-2"><i class="bi bi-envelope text-emerald-500 ml-2"></i> البريد: support@alqwrami.com</p>
+                <p class="mb-2"><i class="bi bi-telephone text-emerald-500 ml-2"></i> الهاتف: +966 12 345 6789</p>
+                <p><i class="bi bi-whatsapp text-emerald-500 ml-2"></i> واتساب: +966 50 123 4567</p>
+            </div>
+        `,
+        confirmButtonText: 'إغلاق',
+        confirmButtonColor: '#10b981'
+    });
+}
+</script>
+{% endblock %}

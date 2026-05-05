@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'تعديل منتج' if product_id else 'إضافة منتج جديد' }} - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}box{% endblock %}
+
+{% block page_title %}{{ 'تعديل منتج' if product_id else 'إضافة منتج جديد' }}{% endblock %}
+
+{% block breadcrumb %}المنتجات / {{ 'تعديل منتج' if product_id else 'إضافة منتج' }}{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-md p-6 max-w-2xl mx-auto">
+    <form id="productForm" class="space-y-5">
+        <input type="hidden" id="productId" value="{{ product_id if product_id else '' }}">
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div><label class="form-label">اسم المنتج *</label><input type="text" id="name" class="form-input" required></div>
+            <div><label class="form-label">كود المنتج *</label><input type="text" id="product_code" class="form-input" required></div>
+            <div><label class="form-label">سعر الشراء</label><input type="number" id="purchase_price" class="form-input" step="0.01"></div>
+            <div><label class="form-label">سعر البيع</label><input type="number" id="selling_price" class="form-input" step="0.01"></div>
+            <div><label class="form-label">الحد الأدنى للمخزون</label><input type="number" id="min_stock" class="form-input" value="5"></div>
+            <div><label class="form-label">وحدة القياس</label><select id="unit" class="form-input"><option>قطعة</option><option>كجم</option><option>لتر</option></select></div>
+            <div class="md:col-span-2"><label class="form-label">وصف المنتج</label><textarea id="description" rows="3" class="form-input"></textarea></div>
+        </div>
+        
+        <div class="flex justify-end gap-3 pt-4">
+            <a href="/products" class="px-5 py-2 border rounded-xl text-gray-600 hover:bg-gray-50">إلغاء</a>
+            <button type="submit" class="btn-gradient px-6 py-2 rounded-xl"><i class="fas fa-save ml-2"></i> حفظ</button>
+        </div>
+    </form>
+</div>
+
+<script>
+const productId = document.getElementById('productId').value;
+
+if (productId) {
+    axios.get(`/products/api/${productId}`).then(res => {
+        const p = res.data;
+        document.getElementById('name').value = p.name;
+        document.getElementById('product_code').value = p.product_code;
+        document.getElementById('purchase_price').value = p.purchase_price;
+        document.getElementById('selling_price').value = p.selling_price;
+        document.getElementById('min_stock').value = p.min_stock;
+        document.getElementById('unit').value = p.unit;
+        document.getElementById('description').value = p.description || '';
+    }).catch(e => showError('خطأ في تحميل البيانات'));
+}
+
+document.getElementById('productForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = {
+        name: document.getElementById('name').value,
+        product_code: document.getElementById('product_code').value,
+        purchase_price: parseFloat(document.getElementById('purchase_price').value),
+        selling_price: parseFloat(document.getElementById('selling_price').value),
+        min_stock: parseInt(document.getElementById('min_stock').value),
+        unit: document.getElementById('unit').value,
+        description: document.getElementById('description').value
+    };
+    showLoader();
+    try {
+        if (productId) await axios.put(`/products/api/${productId}`, data);
+        else await axios.post('/products/api/create', data);
+        showSuccess('تم الحفظ بنجاح');
+        setTimeout(() => window.location.href = '/products', 1500);
+    } catch(err) { showError(err.response?.data?.error || 'حدث خطأ'); }
+    hideLoader();
+});
+</script>
+{% endblock %}

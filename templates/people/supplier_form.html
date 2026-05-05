@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'تعديل مورد' if supplier_id else 'إضافة مورد جديد' }} - القورمي للمحاسبة{% endblock %}
+
+{% block page_icon %}truck{% endblock %}
+
+{% block page_title %}{{ 'تعديل مورد' if supplier_id else 'إضافة مورد جديد' }}{% endblock %}
+
+{% block breadcrumb %}الموردين / {{ 'تعديل مورد' if supplier_id else 'إضافة مورد' }}{% endblock %}
+
+{% block content %}
+
+<div class="max-w-2xl mx-auto">
+    <div class="bg-white rounded-2xl shadow-md p-6">
+        
+        <form id="supplierForm" class="space-y-5">
+            <input type="hidden" id="supplierId" value="{{ supplier_id if supplier_id else '' }}">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="form-label">كود المورد <span class="text-red-500">*</span></label>
+                    <input type="text" id="supplier_code" class="form-input" required placeholder="مثال: S001">
+                </div>
+                <div>
+                    <label class="form-label">اسم المورد <span class="text-red-500">*</span></label>
+                    <input type="text" id="name" class="form-input" required placeholder="اسم المورد">
+                </div>
+                <div>
+                    <label class="form-label">شخص التواصل</label>
+                    <input type="text" id="contact_person" class="form-input" placeholder="اسم الشخص المسؤول">
+                </div>
+                <div>
+                    <label class="form-label">رقم الجوال</label>
+                    <input type="tel" id="mobile" class="form-input" placeholder="05xxxxxxxx">
+                </div>
+                <div>
+                    <label class="form-label">رقم الهاتف</label>
+                    <input type="tel" id="phone" class="form-input" placeholder="01xxxxxxx">
+                </div>
+                <div>
+                    <label class="form-label">البريد الإلكتروني</label>
+                    <input type="email" id="email" class="form-input" placeholder="supplier@example.com">
+                </div>
+                <div>
+                    <label class="form-label">الرقم الضريبي</label>
+                    <input type="text" id="tax_number" class="form-input" placeholder="الرقم الضريبي">
+                </div>
+                <div>
+                    <label class="form-label">شروط الدفع (يوم)</label>
+                    <input type="number" id="payment_terms" class="form-input" value="30">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="form-label">العنوان</label>
+                    <textarea id="address" rows="2" class="form-input" placeholder="العنوان الكامل"></textarea>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" id="is_active" class="w-4 h-4 text-emerald-500 rounded" checked>
+                        <span class="text-gray-700">مورد نشط</span>
+                    </label>
+                </div>
+            </div>
+            
+            <div class="flex justify-end gap-3 pt-4 border-t">
+                <a href="/suppliers" class="px-5 py-2 border rounded-xl text-gray-600 hover:bg-gray-50 transition">
+                    إلغاء
+                </a>
+                <button type="submit" class="btn-gradient px-6 py-2 rounded-xl">
+                    <i class="fas fa-save ml-2"></i> حفظ
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const supplierId = document.getElementById('supplierId').value;
+
+// تحميل بيانات المورد للتعديل
+if (supplierId) {
+    axios.get(`/suppliers/api/${supplierId}`)
+        .then(res => {
+            const s = res.data;
+            document.getElementById('supplier_code').value = s.supplier_code;
+            document.getElementById('name').value = s.name;
+            document.getElementById('contact_person').value = s.contact_person || '';
+            document.getElementById('mobile').value = s.mobile || '';
+            document.getElementById('phone').value = s.phone || '';
+            document.getElementById('email').value = s.email || '';
+            document.getElementById('tax_number').value = s.tax_number || '';
+            document.getElementById('payment_terms').value = s.payment_terms || 30;
+            document.getElementById('address').value = s.address || '';
+            document.getElementById('is_active').checked = s.is_active;
+        })
+        .catch(e => showError('حدث خطأ في تحميل بيانات المورد'));
+}
+
+// حفظ المورد
+document.getElementById('supplierForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const data = {
+        supplier_code: document.getElementById('supplier_code').value.trim(),
+        name: document.getElementById('name').value.trim(),
+        contact_person: document.getElementById('contact_person').value,
+        mobile: document.getElementById('mobile').value,
+        phone: document.getElementById('phone').value,
+        email: document.getElementById('email').value,
+        tax_number: document.getElementById('tax_number').value,
+        payment_terms: parseInt(document.getElementById('payment_terms').value) || 30,
+        address: document.getElementById('address').value,
+        is_active: document.getElementById('is_active').checked
+    };
+    
+    // التحقق من الحقول المطلوبة
+    if (!data.supplier_code) {
+        showError('يرجى إدخال كود المورد');
+        return;
+    }
+    if (!data.name) {
+        showError('يرجى إدخال اسم المورد');
+        return;
+    }
+    
+    showLoader();
+    try {
+        if (supplierId) {
+            await axios.put(`/suppliers/api/${supplierId}`, data);
+            showSuccess('تم تحديث المورد بنجاح');
+        } else {
+            await axios.post('/suppliers/api/create', data);
+            showSuccess('تم إضافة المورد بنجاح');
+        }
+        setTimeout(() => window.location.href = '/suppliers', 1500);
+    } catch(e) {
+        const errorMsg = e.response?.data?.error || 'حدث خطأ في حفظ البيانات';
+        showError(errorMsg);
+        console.error(e);
+    }
+    hideLoader();
+});
+</script>
+{% endblock %}
